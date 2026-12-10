@@ -94,11 +94,11 @@ async def main():
         # tapping a chart dot opens that season
         await pg.click('#tp-ch-mode button[data-v="score"]'); await pg.wait_for_timeout(60)
         await pg.evaluate("document.querySelector('#ch-top circle').dispatchEvent(new MouseEvent('click', {bubbles: true}))"); await pg.wait_for_timeout(250)
-        if await pg.evaluate("location.hash") != '#seasons': errs.append('TOP chart dot did not open a season')
+        if not (await pg.evaluate("location.hash")).startswith('#seasons/'): errs.append('TOP chart dot did not open a season')
         # jump box: type, arrow, enter
         await pg.click('#jump'); await pg.keyboard.type('finn'); await pg.wait_for_timeout(60)
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(250)
-        if await pg.evaluate("location.hash") != '#managers' or 'Finn' not in await pg.evaluate("document.querySelector('#mg-body h2').textContent"): errs.append('JUMP to Finn failed')
+        if not (await pg.evaluate("location.hash")).startswith('#managers/finn') or 'Finn' not in await pg.evaluate("document.querySelector('#mg-body h2').textContent"): errs.append('JUMP to Finn failed')
         await pg.keyboard.press('/'); await pg.keyboard.type('2013'); await pg.wait_for_timeout(60); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(250)
         if 'Matt' not in await pg.evaluate("document.querySelector('#yr-body').innerText.slice(0, 400)"): errs.append('JUMP to 2013 failed')
         await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(150)
@@ -124,6 +124,19 @@ async def main():
             got = await pg.evaluate("document.documentElement.getAttribute('data-theme')")
             if got != want: errs.append(f'THEME expected {want} got {got}')
         await scan('after theme cycle')
+        # deep links: a fresh load lands on the right page, and in-page hash changes follow
+        for h, sel, want in [('seasons/2014', '#yr-body h2', '2014'), ('managers/skell', '#mg-body h2', 'Skell'), ('managers/matty-f', '#mg-body h2', 'Matty F')]:
+            await pg.goto('http://site/index.html#' + h); await pg.wait_for_timeout(500)
+            got = await pg.evaluate(f"document.querySelector('{sel}').textContent")
+            if want not in got: errs.append(f'DEEPLINK {h} shows {got[:30]}')
+        await pg.evaluate("location.hash='seasons/2016'"); await pg.wait_for_timeout(200)
+        if not (await pg.evaluate("document.querySelector('#yr-body h2').textContent")).startswith('2016'): errs.append('DEEPLINK hash change to 2016 failed')
+        await pg.goto('http://site/index.html#top/allchamps'); await pg.wait_for_timeout(500)
+        if await pg.evaluate("document.querySelectorAll('#tp-list > li').length") != 16: errs.append('DEEPLINK top/allchamps')
+        await pg.goto('http://site/index.html#managers'); await pg.wait_for_timeout(500)
+        await pg.select_option('#mg-sel', await pg.evaluate("document.querySelectorAll('#mg-sel option')[3].value")); await pg.wait_for_timeout(100)
+        if not (await pg.evaluate("location.hash")).startswith('#managers/'): errs.append('manager pick did not update the link')
+        if await pg.evaluate("document.querySelectorAll('#mg-stories > li').length") < 1 or not await pg.evaluate("!!document.querySelector('#ch-mg-elo svg')"): errs.append('manager extras missing')
         # Elo chips
         await pg.evaluate("location.hash='dives'"); await pg.wait_for_timeout(250)
         for o in await pg.eval_on_selector_all('#elo-chips .chip[aria-pressed=false]', 'els => els.slice(0, 5).map(e => e.dataset.o)'):

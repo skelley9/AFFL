@@ -756,16 +756,24 @@ function divColor(p) {
 // ---------- routing
 const VIEWS = ['overview', 'top', 'standings', 'managers', 'compare', 'rivalries', 'luck', 'dives', 'weeks', 'awards', 'records', 'seasons', 'names', 'quiz', 'games', 'steeze'];
 const rendered = {};
+// deep links: #seasons/2018, #managers/finn, #top/allchamps
+const slug = id => NICK(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function setHash(path) { if (location.hash !== '#' + path) history.replaceState(null, '', '#' + path); }
 function route() {
-  let v = (location.hash || '#overview').slice(1);
+  const parts = (location.hash || '#overview').slice(1).split('/');
+  let v = parts[0]; const arg = parts[1] ? decodeURIComponent(parts[1]) : null;
   if (!VIEWS.includes(v)) v = 'overview';
+  let show = null;
+  if (arg && v === 'seasons' && D.years.includes(+arg)) { R.seasons.want = +arg; show = () => R.seasons.cur !== +arg && R.seasons.show(+arg); }
+  if (arg && v === 'managers') { const o = D.owners.find(x => slug(x.id) === arg.toLowerCase()); if (o) { R.managers.want = o.id; show = () => R.managers.cur !== o.id && R.managers.show(o.id); } }
+  if (arg && v === 'top' && TP_LISTS.some(l => l.id === arg)) { R.top.list = arg; show = () => drawTopList(); }
   VIEWS.forEach(x => { $('#v-' + x).classList.toggle('on', x === v); });
   document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
   const act = document.querySelector('.tabs a[aria-current="page"]'); if (act) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  if (!rendered[v]) { rendered[v] = true; R[v](); } else if (R[v].refresh) R[v].refresh();
+  if (!rendered[v]) { rendered[v] = true; R[v](); } else { if (R[v].refresh) R[v].refresh(); if (show) show(); }
   hideTip();
 }
-function go(view, after) { if (location.hash !== '#' + view) { pending = after; location.hash = view; } else { after && after(); } window.scrollTo(0, 0); }
+function go(view, after) { if (location.hash.slice(1).split('/')[0] !== view) { pending = after; location.hash = view; } else { after && after(); } window.scrollTo(0, 0); }
 let pending = null;
 window.addEventListener('hashchange', () => { route(); if (pending) { const p = pending; pending = null; p(); } });
 
@@ -933,6 +941,7 @@ R.top = function () {
 R.top.refresh = () => drawTopChart();
 function drawTopList() {
   const L = TP_LISTS.find(l => l.id === R.top.list), m = R.top.mode;
+  if (location.hash.startsWith('#top')) setHash('top/' + L.id);
   $('#tp-lists').querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === L.id));
   $('#tp-sub').innerHTML = L.sub ? `<div class="seg"><button data-m="reg" aria-pressed="${m === 'reg'}">Regular season</button><button data-m="all" aria-pressed="${m === 'all'}">Including playoffs</button></div>` : '';
   $('#tp-sub').querySelectorAll('button').forEach(b => b.onclick = () => { R.top.mode = b.dataset.m; drawTopList(); });
@@ -1221,7 +1230,7 @@ R.managers = function () {
 };
 R.managers.show = function (id) {
   if (!rendered.managers) return;
-  R.managers.cur = id; R.managers.want = id;
+  R.managers.cur = id; R.managers.want = id; if (location.hash.startsWith('#managers')) setHash('managers/' + slug(id));
   $('#mg-sel').value = id;
   const c = career(id);
   const H = D.h2h();
@@ -1241,7 +1250,7 @@ R.managers.show = function (id) {
   $('#mg-body').innerHTML = `
   <div class="card">
     <div class="prof-head"><h2>${esc(NICK(id))}</h2><span class="dim">${esc(NAME(id))} · ${c.n} season${c.n > 1 ? 's' : ''}, ${c.first}${c.last !== c.first ? '–' + c.last : ''}${c.active ? '' : ' · retired'}</span>
-    ${c.titles.length ? `<span class="pill gold">${c.titles.length}× champion</span>` : ''}</div>
+    ${c.titles.length ? `<span class="pill gold">${c.titles.length}× champion</span>` : ''}<button class="btn copy-link" style="margin-left:auto" title="Copy a link to this manager">Copy link</button></div>
     <div class="tiles" style="margin-top:14px">
       <div class="tile"><span>Regular season</span><b>${rec(c.W, c.L, c.T)}</b><small>${pct(c.pct)} · ${rank('pct')}</small></div>
       <div class="tile"><span>Playoffs</span><b>${rec(c.po.W, c.po.L, c.po.T)}</b><small>${c.poApps} trips · ${c.finals} title game${c.finals === 1 ? '' : 's'}</small></div>
@@ -1300,8 +1309,40 @@ R.managers.show = function (id) {
 
   drawMgrCharts(c);
   addMgrGameLog(c);
+  addMgrExtras(c);
 };
-R.managers.refresh = () => { if (R.managers.cur != null) { drawMgrCharts(career(R.managers.cur)); addMgrGameLog(career(R.managers.cur)); } };
+function addMgrExtras(c) {
+  if (!$('#mg-elo-card')) {
+    const div = document.createElement('div'); div.id = 'mg-extras'; div.style.cssText = 'display:grid;gap:22px';
+    div.innerHTML = `<div class="card" id="mg-elo-card"><h3>Power rating over time</h3><p class="lede" id="mg-elo-sub"></p><div class="chart" id="ch-mg-elo"></div></div>
+      <div class="card"><h3>Every season, told</h3><p class="lede">Tap a season for its story. Scores are Season Scores (0 to 100, see Top 25).</p><ol class="tp-list" id="mg-stories"></ol></div>`;
+    $('#mg-body').appendChild(div);
+  }
+  const e = D.elo[c.o];
+  $('#mg-elo-sub').textContent = `Elo after every game. Now ${Math.round(e.current)}, peak ${Math.round(e.peak.r)} (${e.peak.y} ${e.peak.g.label}), low ${Math.round(e.low.r)} (${e.low.y}). 1500 is average.`;
+  const el = $('#ch-mg-elo'); el.innerHTML = '';
+  const tOf = h => h.g.y + (h.g.type === 'reg' ? h.g.wk - 1 : 13 + h.g.wk) / 18;
+  const W = el.clientWidth, H = 200, m = { t: 10, r: 14, b: 24, l: 40 };
+  const x = d3.scaleLinear([c.first, c.last + 1], [m.l, W - m.r]);
+  const ext = d3.extent(e.hist, h => h.r), y = d3.scaleLinear([Math.min(1450, Math.floor(ext[0] / 25) * 25), Math.max(1550, Math.ceil(ext[1] / 25) * 25)], [H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H);
+  yAxisLeft(svg, y, y.ticks(5), m.l);
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(1500)).attr('y2', y(1500)).attr('stroke', css('--muted')).attr('stroke-dasharray', '4 4');
+  const ys = d3.range(c.first, c.last + 1), step = Math.ceil(ys.length / Math.max(2, Math.floor(W / 60)));
+  svg.append('g').selectAll('text').data(ys.filter((d, i) => i % step === 0)).join('text').attr('x', d => x(d + .5)).attr('y', H - 6).attr('text-anchor', 'middle').text(d => "'" + String(d).slice(2));
+  const segs = []; let cur = []; e.hist.forEach((h, i) => { if (i && h.y - e.hist[i - 1].y > 1) { segs.push(cur); cur = []; } cur.push(h); }); segs.push(cur);
+  const area = d3.area().x(h => x(tOf(h))).y0(y(1500)).y1(h => y(h.r));
+  segs.forEach(sg => { svg.append('path').attr('d', area(sg)).attr('fill', css('--accent')).attr('opacity', .12); svg.append('path').attr('d', d3.line().x(h => x(tOf(h))).y(h => y(h.r))(sg)).attr('fill', 'none').attr('stroke', css('--accent')).attr('stroke-width', 2); });
+  c.seasons.filter(s => s.champ).forEach(s => { const h = e.hist.filter(z => z.y === s.y).pop(); if (h) svg.append('circle').attr('cx', x(tOf(h))).attr('cy', y(h.r)).attr('r', 5).attr('fill', css('--gold')).attr('stroke', css('--surface')).attr('stroke-width', 1.5); });
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('pointermove', ev => { const t = x.invert(d3.pointer(ev)[0]); const h = e.hist.reduce((a, b) => Math.abs(tOf(b) - t) < Math.abs(tOf(a) - t) ? b : a);
+      const g = h.g, opp = g.w === c.o ? g.l : g.w, res = g.tie && g.tb == null ? 'T' : g.w === c.o ? 'W' : 'L';
+      showTip(`<b>${h.y} ${g.label}</b><br>${res} vs ${esc(NICK(opp))} ${sc(g.w === c.o ? g.ws : g.ls)}–${sc(g.w === c.o ? g.ls : g.ws)}<br>Elo <b>${Math.round(h.r)}</b> (${sgn(h.d)})`, ev); })
+    .on('pointerleave', hideTip);
+  d3.select(el).append('div').attr('class', 'legend').html(`<span><span class="sw" style="background:${css('--accent')};height:3px"></span>Elo</span>${c.titles.length ? `<span><span class="sw" style="background:${css('--gold')};border-radius:50%"></span>Title</span>` : ''}<span>Dashed: 1500</span>`);
+  $('#mg-stories').innerHTML = c.seasons.slice().sort((a, b) => b.y - a.y).map(s => `<li><details><summary><span class="rk" style="font-size:1rem">'${String(s.y).slice(2)}</span><span class="who2"><span class="t1"><span>${esc(s.team)}</span>${s.champ ? '<span class="pill gold">Champ</span>' : ''}${!s.done ? '<span class="pill po">Live</span>' : ''}</span><span class="t2">${D.rec(s)} · ${resultTxt(s)}</span></span><span class="val">${f1(s.done ? s.score : s.regScore)}<small>${s.done ? 'Score' : 'Reg score'}</small></span><span class="chev" aria-hidden="true">›</span></summary><div class="tp-body"><p>${seasonStory(s, s.poGames.length ? 'po' : null)}</p>${s.parts ? partsHTML(s) : ''}<div class="tp-links"><button class="linkish" data-yr="${s.y}">Open ${s.y}</button></div></div></details></li>`).join('');
+}
+R.managers.refresh = () => { if (R.managers.cur != null) { drawMgrCharts(career(R.managers.cur)); addMgrGameLog(career(R.managers.cur)); addMgrExtras(career(R.managers.cur)); } };
 
 function drawMgrCharts(c) {
   // finish chart
@@ -1513,7 +1554,7 @@ R.seasons = function () {
 };
 R.seasons.show = function (y) {
   if (!rendered.seasons) return;
-  R.seasons.cur = y; R.seasons.want = y;
+  R.seasons.cur = y; R.seasons.want = y; if (location.hash.startsWith('#seasons')) setHash('seasons/' + y);
   document.querySelectorAll('#yr-chips .chip').forEach(b => b.setAttribute('aria-pressed', +b.dataset.y === y));
   const ch = D.champs.find(c => c.y === y);
   const ss = D.seasons.filter(s => s.y === y);
@@ -1527,7 +1568,7 @@ R.seasons.show = function (y) {
   $('#yr-body').innerHTML = `
   <div class="card">
     <div class="prof-head" style="justify-content:space-between"><div class="prof-head"><h2>${y} season</h2><span class="dim">${ss.length} teams · league avg ${f1(D.leaguePPG[y])} pts/game</span></div>
-      <div class="yr-nav">${D.years.includes(y - 1) ? `<button class="btn" data-yr="${y - 1}" aria-label="Previous season">‹ ${y - 1}</button>` : ''}${D.years.includes(y + 1) ? `<button class="btn" data-yr="${y + 1}" aria-label="Next season">${y + 1} ›</button>` : ''}</div></div>
+      <div class="yr-nav"><button class="btn copy-link" title="Copy a link to this season">Copy link</button>${D.years.includes(y - 1) ? `<button class="btn" data-yr="${y - 1}" aria-label="Previous season">‹ ${y - 1}</button>` : ''}${D.years.includes(y + 1) ? `<button class="btn" data-yr="${y + 1}" aria-label="Next season">${y + 1} ›</button>` : ''}</div></div>
 ${ch ? `    <div class="tiles" style="margin-top:14px">
       <div class="tile"><span>Champion</span><b>${mgr(ch.o)}</b><small>${esc(ch.team)} · ${ordinal(ch.seed)} seed</small></div>
       <div class="tile"><span>Title game</span><b>${sc(ch.final.ws)}–${sc(ch.final.ls)}</b><small>over ${mgr(ch.final.l)}</small></div>
@@ -2706,11 +2747,18 @@ function initJump() {
   document.addEventListener('keydown', e => {
     if (e.key === '/' && !/input|select|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); inp.focus(); }
     // arrow keys step through seasons on the season page
-    if (location.hash === '#seasons' && R.seasons.cur && !/input|select|textarea/i.test(document.activeElement.tagName) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    if (location.hash.startsWith('#seasons') && R.seasons.cur && !/input|select|textarea/i.test(document.activeElement.tagName) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       const y = R.seasons.cur + (e.key === 'ArrowLeft' ? -1 : 1); if (D.years.includes(y)) R.seasons.show(y);
     }
   });
 }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.copy-link'); if (!b) return;
+  const url = location.href, done = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy link'; }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => { prompt('Copy this link', url); });
+  else prompt('Copy this link', url);
+});
 
 // ---------- theme toggle (auto follows the device) and back-to-top
 (function () {
@@ -2726,7 +2774,7 @@ function initJump() {
 
 // ---------- boot
 let rz;
-window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const v = (location.hash || '#overview').slice(1); if (rendered[v] && R[v].refresh) R[v].refresh(); }, 150); });
+window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const v = (location.hash || '#overview').slice(1).split('/')[0]; if (rendered[v] && R[v].refresh) R[v].refresh(); }, 150); });
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
 const rethemes = () => { if (!D) return; Object.keys(rendered).forEach(k => delete rendered[k]); route(); };
 mq.addEventListener && mq.addEventListener('change', rethemes);
