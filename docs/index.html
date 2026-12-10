@@ -844,6 +844,28 @@ function partsHTML(s) {
   if (!s.parts) return '';
   return `<div class="tp-parts">${Object.keys(PART_LBL).map(k => `<div class="tp-part">${PART_LBL[k]} <span class="dim" style="text-transform:none">${Math.round(s.parts[k] * 100)}</span><div class="bar nomid"><i style="width:${(s.parts[k] * 100).toFixed(1)}%;background:${k === 'result' || k === 'poPpg' ? 'var(--gold)' : 'var(--accent)'}"></i></div></div>`).join('')}</div>`;
 }
+const TITLE_LBL = { ap: 'All-play', ppg: 'Scoring vs avg', pct: 'Win%', diff: 'Point diff', late: 'Weeks 7+', poPpg: 'Playoff scoring', poMargin: 'Playoff margin', earned: 'Earned, not lucky', seed: 'Seed' };
+const TITLE_WHY = { ap: 'all-play strength', ppg: 'regular-season scoring', pct: 'regular-season record', diff: 'point differential', late: 'late-season form', poPpg: 'playoff scoring', poMargin: 'playoff margins', earned: 'how little luck the run needed', seed: 'seed' };
+function titlePartsHTML(s) {
+  return `<div class="tp-parts">${Object.keys(TITLE_LBL).map(k => `<div class="tp-part">${TITLE_LBL[k]} <span class="dim" style="text-transform:none">${Math.round(s.titleParts[k] * 100)}</span><div class="bar nomid"><i style="width:${(s.titleParts[k] * 100).toFixed(1)}%;background:${['poPpg', 'poMargin', 'earned'].includes(k) ? 'var(--gold)' : 'var(--accent)'}"></i></div></div>`).join('')}</div>`;
+}
+// why a title run sits where it does among all champions
+function titleWhy(s) {
+  const C = D.rankings.allChamps, n = C.length, i = C.indexOf(s);
+  const cr = f => 1 + C.filter(x => f(x) > f(s) + 1e-9).length;
+  const ks = Object.keys(TITLE_LBL).sort((a, b) => s.titleParts[b] - s.titleParts[a]);
+  const pg = s.poGames, mg = pg.reduce((a, p) => a + p.r.pf - p.r.pa, 0) / pg.length, pp = pg.reduce((a, p) => a + p.r.pf, 0) / pg.length;
+  const out = [];
+  const hi = ks.filter(k => s.titleParts[k] >= .6).slice(0, 2), lo = ks.filter(k => s.titleParts[k] <= .35).reverse().slice(0, 2);
+  const WEAK = { earned: 'how much luck the run needed', seed: 'a low seed' };
+  const and = (a, w) => a.map(k => (w && WEAK[k]) || TITLE_WHY[k]).join(' and ');
+  out.push(`<b>${ordinal(i + 1)} of ${n} title runs</b> (Title Score ${f1(s.titleScore)}). ${hi.length ? `Stands out among champions for ${and(hi)}.` : 'No standout marks among champions.'} ${lo.length ? `Held back by ${and(lo, 1)}.` : 'No real weak spot.'}`);
+  out.push(`Playoff run: ${rec(s.po.W, s.po.L, s.po.T)} as the ${ordinal(s.seed)} seed, ${pp.toFixed(1)} points a game (${sgn(pp - D.leaguePPG[s.y])} vs that year's average, ${ordinal(cr(x => x.poPpgRatio))} among champs), winning by ${mg.toFixed(1)} a game on average (${ordinal(cr(x => x.poMarginRel))}).`);
+  out.push(`Regular season: all-play ${pct(s.apPct)} (${ordinal(cr(x => x.apPct))} among champs), ${sgn(s.ppgPlus)} points a game vs average (${ordinal(cr(x => x.ppgRatio))}).`);
+  out.push(s.poLuck / pg.length <= .15 ? 'The playoff scores would have won almost any week: an earned title.' : s.poLuck / pg.length >= .35 ? `Playoff luck ${sgn(s.poLuck, 2)} wins: at least one win came on a score that usually loses.` : `Playoff luck ${sgn(s.poLuck, 2)} wins: mostly earned, with a little help.`);
+  out.push(`Overall Season Score ${f1(s.score)}, ${ordinal(doneRank(s))} of ${D.seasons.filter(x => x.done).length} seasons.`);
+  return out.join(' ');
+}
 const doneRank = s => 1 + D.seasons.filter(x => x.done && x.score > s.score + 1e-9).length;
 const TP_LISTS = [
   { id: 'best', h: 'Best seasons', get: () => D.rankings.best, val: s => f1(s.score), unit: 'Score', parts: 1,
@@ -856,6 +878,8 @@ const TP_LISTS = [
     desc: m => m === 'all' ? 'Regular-season plus playoff luck, most negative first. Completed seasons.' : 'Wins below what all-play expects: good scores that kept running into the week\'s best opponent.' },
   { id: 'champs', h: 'Best title runs', get: () => D.rankings.bestChamps, val: s => f1(s.score), unit: 'Score', parts: 1,
     desc: () => `Top 10 of the ${D.champs.length} championship seasons by Season Score. Every champ gets full playoff-result credit, so this sorts them by how dominant they were.` },
+  { id: 'allchamps', h: 'Every title, ranked', get: () => D.rankings.allChamps, val: s => f1(s.titleScore), unit: 'Title score', title: 1,
+    desc: () => `All ${D.champs.length} championship seasons, ranked against each other only. Title Score weighs the regular season (all-play, scoring, record, point differential, late form) and the run itself (playoff scoring, playoff margins, how little luck it needed, seed). Tap a title for why it ranks where it does.` },
   { id: 'nonchamps', h: 'Best without a ring', get: () => D.rankings.bestNonChamps, val: s => f1(s.score), unit: 'Score', parts: 1,
     desc: () => 'Top 10 seasons that did not end in a title. Great teams, wrong week.' },
   { id: 'runs', h: 'Luckiest playoff runs', get: () => D.rankings.luckyRuns, val: s => sgn(s.poLuck, 2), unit: 'PO luck', focus: 'po',
@@ -875,6 +899,7 @@ R.top = function () {
         <ul class="note" style="font-size:.9rem;color:var(--ink-2)"><li>All-play win% ${pc(W.ap)}: record if you played everyone every week</li><li>Points per game vs that year's average ${pc(W.ppg)}</li><li>Win% ${pc(W.pct)}</li><li>Point differential per game vs average ${pc(W.diff)}</li><li>Win% from Week 7 on ${pc(W.late)}</li><li>Playoff result ${pc(W.result)}: champion ${B[5]}, runner-up ${B[4]}, semis ${B[3]}, quarters ${B[2]}, wild card ${B[1]}, missed ${B[0]}</li><li>Playoff points per game vs average ${pc(W.poPpg)}</li></ul></div>
       <div><p><b>Regular-season score</b> uses only the regular season: all-play ${pc(RW.ap)}, scoring vs average ${pc(RW.ppg)}, win% ${pc(RW.pct)}, point differential ${pc(RW.diff)}, Weeks 7+ ${pc(RW.late)}. It covers every season${D.liveYear ? ', ' + D.liveYear + ' too' : ''}.</p>
         <p style="margin-top:8px"><b>Luck</b> is actual wins minus all-play expected wins. <b>Playoff luck</b> scores each playoff game as the result (1 win, 0 loss) minus the share of that year's regular-season scores the team's score beat, so a 150 that loses costs a lot and a 95 that wins is a gift.</p>
+        <p style="margin-top:8px"><b>Title Score</b> ranks champions only, against each other: all-play ${pc(D.rankings.TITLE_W.ap)}, scoring vs average ${pc(D.rankings.TITLE_W.ppg)}, win% ${pc(D.rankings.TITLE_W.pct)}, point differential ${pc(D.rankings.TITLE_W.diff)}, Weeks 7+ ${pc(D.rankings.TITLE_W.late)}, playoff scoring ${pc(D.rankings.TITLE_W.poPpg)}, playoff margin ${pc(D.rankings.TITLE_W.poMargin)}, low playoff luck per game ${pc(D.rankings.TITLE_W.earned)}, seed ${pc(D.rankings.TITLE_W.seed)}.</p>
         <p style="margin-top:8px"><b>Lucky wins</b> came with a score below that week's median. <b>Unlucky losses</b> came with a score above it. Rankings are re-checked by an independent audit.</p></div>
     </div>`;
   const ms = D.career.slice().sort((a, b) => NICK(a.o).localeCompare(NICK(b.o)));
@@ -895,7 +920,7 @@ function drawTopList() {
     <summary><span class="rk">${i + 1}</span>
       <span class="who2"><span class="t1"><span class="yr">${s.y}</span><span>${esc(NICK(s.o))}</span>${s.champ ? '<span class="pill gold">Champ</span>' : ''}${!s.done ? '<span class="pill po">Live</span>' : ''}</span><span class="t2">${esc(s.team)} · ${D.rec(s)} · ${resultTxt(s)}</span></span>
       <span class="val">${L.val(s, m)}<small>${L.unit}</small></span><span class="chev" aria-hidden="true">›</span></summary>
-    <div class="tp-body"><p>${seasonStory(s, focus)}</p>${L.parts ? partsHTML(s) : ''}
+    <div class="tp-body">${L.title ? `<p>${titleWhy(s)}</p>${titlePartsHTML(s)}<p>${seasonStory(s, 'po')}</p>` : `<p>${seasonStory(s, focus)}</p>`}${L.parts ? partsHTML(s) : ''}
       <div class="tp-links">${s.done ? `<span class="dim">Season Score ${f1(s.score)}, ${ordinal(doneRank(s))} of ${D.seasons.filter(x => x.done).length}</span>` : `<span class="dim">Regular-season score ${f1(s.regScore)}</span>`}<button class="linkish" data-yr="${s.y}">Open ${s.y}</button>${mgr(s.o).replace('>' + esc(NICK(s.o)) + '<', '>' + esc(NICK(s.o)) + '\'s profile<')}</div></div>
   </details></li>`).join('');
 }

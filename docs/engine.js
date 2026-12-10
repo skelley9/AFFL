@@ -378,6 +378,18 @@
       unluckyExits: doneS.filter(s => s.exit).sort(asc(s => s.poLuck)).slice(0, 10),
       SCORE_W, REG_W, BAND_PTS,
     };
+    // ===== every title run, ranked: percentiles among champions only =====
+    const TITLE_W = { ap: .18, ppg: .14, pct: .10, diff: .05, late: .05, poPpg: .16, poMargin: .16, earned: .10, seed: .06 };
+    const champS = doneS.filter(s => s.champ);
+    champS.forEach(s => { const pg = s.poGames; s.poMarginRel = pg.reduce((a, p) => a + p.r.pf - p.r.pa, 0) / pg.length / leaguePPG[s.y]; });
+    const cp = k => champS.map(s => k(s));
+    const cpools = { ap: cp(s => s.apPct), ppg: cp(s => s.ppgRatio), pct: cp(s => s.pct), diff: cp(s => s.diffRel), late: cp(s => s.late.pct), poPpg: cp(s => s.poPpgRatio), poMargin: cp(s => s.poMarginRel), earned: cp(s => -s.poLuck / s.poGames.length), seed: cp(s => -s.seed) };
+    champS.forEach(s => {
+      const v = { ap: s.apPct, ppg: s.ppgRatio, pct: s.pct, diff: s.diffRel, late: s.late.pct, poPpg: s.poPpgRatio, poMargin: s.poMarginRel, earned: -s.poLuck / s.poGames.length, seed: -s.seed };
+      s.titleParts = {}; Object.keys(TITLE_W).forEach(k => { s.titleParts[k] = pctile(cpools[k], v[k]); });
+      s.titleScore = 100 * Object.keys(TITLE_W).reduce((a, k) => a + TITLE_W[k] * s.titleParts[k], 0);
+    });
+    rankings.allChamps = champS.slice().sort(desc(s => s.titleScore)); rankings.TITLE_W = TITLE_W;
     career.forEach(c => { c.poLuck = c.seasons.reduce((a, s) => a + s.poLuck, 0); const sc = c.seasons.filter(s => s.done); c.avgScore = sc.length ? sc.reduce((a, s) => a + s.score, 0) / sc.length : null; c.bestScore = sc.length ? Math.max(...sc.map(s => s.score)) : null; });
 
     // ===== Elo power ratings: every regular-season and playoff game in order; K 24; each new season starts a quarter of the way back to 1500 =====

@@ -76,7 +76,7 @@ async def main():
             for m in modes:
                 if m: await pg.click(f'#tp-sub button[data-m="{m}"]'); await pg.wait_for_timeout(40)
                 n = await pg.evaluate("document.querySelectorAll('#tp-list > li').length")
-                want = 25 if l in ('best','reg','lucky','unlucky') else 10
+                want = 25 if l in ('best','reg','lucky','unlucky') else 16 if l == 'allchamps' else 10
                 if n != want: errs.append(f'TOP list {l} {m} has {n} rows, want {want}')
                 await pg.evaluate(OPEN); await scan(f'top {l} {m}')
         for m in ['score','reg','luck']:

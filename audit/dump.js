@@ -33,6 +33,7 @@ out.pending = D.awards.filter(a => a.pending).map(a => a.y); out.liveYear = D.li
 out.champs = D.champs.map(c => [c.y, N(c.o), c.seed, c.final.ws, c.final.ls, N(c.ru), N(c.last), N(c.top)]);
 out.seasonX = D.seasons.map(s => [s.y, N(s.o), s.score == null ? null : +s.score.toFixed(6), +s.regScore.toFixed(6), +s.poLuck.toFixed(6), +s.luckAll.toFixed(6), s.band, [s.early.W, s.early.L, s.early.T], [s.late.W, s.late.L, s.late.T], s.luckyWins.length, s.unluckyLosses.length]);
 out.rankings = Object.fromEntries(['best', 'bestReg', 'luckyReg', 'unluckyReg', 'luckyAll', 'unluckyAll', 'bestChamps', 'bestNonChamps', 'luckyRuns', 'unluckyExits'].map(k => [k, D.rankings[k].map(s => [s.y, N(s.o)])]));
+out.titleRank = D.rankings.allChamps.map(s => [s.y, N(s.o), +s.titleScore.toFixed(6)]);
 out.elo = D.elo.map(e => [N(e.o), +e.current.toFixed(6), +e.peak.r.toFixed(6), e.peak.y, e.ends.map(x => [x.y, +x.r.toFixed(6)])]);
 // steeze
 out.sz = { table: S.table.map(t => ({ t: t.t, mgr: t.mgr, years: t.years, W: t.W, L: t.L, T: t.T, PF: t.PF, PA: t.PA, gold: t.gold, silver: t.silver, bronze: t.bronze, sg: t.sgWins, avgPlace: +t.avgPlace.toFixed(6) })),

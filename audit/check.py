@@ -393,6 +393,21 @@ chk_list('luckyRuns', [k for k in dn if X[k]['npo']], lambda k: X[k]['pl'], 10)
 chk_list('unluckyExits', [k for k in dn if X[k]['exit']], lambda k: X[k]['pl'], 10, False)
 eq('champ count in bestChamps pool', len([k for k in dn if X[k]['champ']]), len({s['y'] for s in done}))
 
+# every title run ranked: percentiles among champions only
+ch = [k for k in dn if X[k]['champ']]
+def pmargin(k):
+    po = [r for r in rows if (r['y'], r['o']) == k and r['t'] == 'po']
+    return sum(r['pf'] - r['pa'] for r in po) / len(po) / lppg[k[0]]
+TV = {'ap': lambda k: X[k]['ap'], 'ppg': lambda k: X[k]['ppg'], 'pct': lambda k: X[k]['pct'], 'diff': lambda k: X[k]['diff'], 'late': lambda k: X[k]['late'],
+      'poPpg': lambda k: X[k]['poppg'], 'poMargin': pmargin, 'earned': lambda k: -X[k]['pl'] / X[k]['npo'], 'seed': lambda k: -X[k]['s']['seed']}
+TWt = {'ap': .18, 'ppg': .14, 'pct': .10, 'diff': .05, 'late': .05, 'poPpg': .16, 'poMargin': .16, 'earned': .10, 'seed': .06}
+eq('title weights sum', sum(TWt.values()), 1)
+tsc = {k: 100 * sum(w * prank([TV[m](j) for j in ch], TV[m](k)) for m, w in TWt.items()) for k in ch}
+jt = J['titleRank']
+eq('title list covers every champion', sorted((r[0], r[1]) for r in jt), sorted(ch))
+for r in jt: eq(f'titleScore {r[0]} {r[1]}', r[2], tsc[(r[0], r[1])])
+eq('title list order', [r[2] for r in jt], sorted(tsc.values(), reverse=True))
+
 # Elo: regular season and playoffs in order (playoff rounds after week 14), K 24, a quarter back to 1500 each new season
 order = sorted([g for g in games if g['t'] != 'cons'], key=lambda g: (g['y'], g['w'] if g['t'] == 'reg' else 20 + g['w']))
 R = {o: 1500.0 for o in owners}; hist = collections.defaultdict(list); cur = None

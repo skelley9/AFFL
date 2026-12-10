@@ -50,6 +50,7 @@ The audit must end with `0 failures` and `All Time Totals sheet differences: 0`.
 
 ## Season rankings and Elo (Top 25 tab, engine `rankings` and `elo`)
 - Season Score (completed seasons, 0 to 100): percentiles among completed seasons, weighted all-play 22%, pts/game vs league avg 18%, win% 15%, point diff per game vs avg 5%, Weeks 7+ win% 5%, playoff result 28% (champ 1, runner-up .75, semis .55, quarters .35, wild card .15, missed 0), playoff pts/game vs avg 7%. Regular-season score covers every season, live included.
+- Title Score (champions only, percentiles among champions): all-play 18%, pts/game vs avg 14%, win% 10%, point diff 5%, Weeks 7+ 5%, playoff pts/game vs avg 16%, playoff margin per game vs avg 16%, low playoff luck per game 10%, seed 6%. Shown as "Every title, ranked".
 - Playoff luck per game = result (W 1, T .5, L 0) minus the share of that year's regular-season scores the team's score beat (ties half). Lucky wins / unlucky losses are judged against the week's median score.
 - Elo: regular season and playoffs in order, consolation excluded, K 24, each season starts 75% of the way from 1500 to the old rating. A tiebreak playoff win counts as a win.
 - All of it is re-derived independently in `audit/check.py`. Change the weights in both places.
