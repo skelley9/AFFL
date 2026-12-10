@@ -432,6 +432,87 @@ for o in owners:
     eq(f'elo ends {o}', je[o][4], ends, 1e-3)
 eq('elo is zero-sum', sum(R.values()) - 1500 * len(R), 0, 1e-6)
 
+
+# ---------------- live playoff odds: every possible bracket outcome enumerated ----------------
+import itertools
+live_y = max((s['y'] for s in seasons if s['fin'] is None), default=None)
+if J['odds'] is None: eq('odds only when no 10-team live bracket', live_y is None or sum(1 for s in seasons if s['y'] == live_y and s.get('clinch') in ('bye', 'po')) != 10, True)
+else:
+    ls = [s for s in seasons if s['y'] == live_y]; sd_of = {s['seed']: s['o'] for s in ls}
+    mu, sdv = {}, {}
+    for s in ls:
+        v = [r['pf'] for r in reg if r['y'] == live_y and r['o'] == s['o']]
+        mu[s['o']] = statistics.mean(v); sdv[s['o']] = statistics.stdev(v)
+    def pw(a, b): return 0.5 * (1 + math.erf((mu[a] - mu[b]) / math.sqrt(sdv[a] ** 2 + sdv[b] ** 2) / math.sqrt(2)))
+    played = [g for g in games if g['y'] == live_y and g['t'] == 'po']
+    def prob(a, b, wk):   # chance a beats b in round wk, or the real result once played
+        for g in played:
+            if g['w'] == wk and {g['wo'], g['lo']} == {a, b}:
+                if g['ws'] == g['ls']: return 1.0 if advanced(g, a) else 0.0
+                return 1.0 if g['wo'] == a else 0.0
+        return pw(a, b)
+    reachN = collections.defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])   # qf, sf, final, title
+    for bits in itertools.product((0, 1), repeat=9):
+        it = iter(bits)
+        def game(a, b, wk):
+            x = next(it); w, l = (a, b) if x == 0 else (b, a)
+            return w, prob(w, l, wk)
+        pr = 1.0
+        w1, q = game(sd_of[7], sd_of[10], 1); pr *= q
+        w2, q = game(sd_of[8], sd_of[9], 1); pr *= q
+        a1, q = game(sd_of[1], w2, 2); pr *= q
+        a2, q = game(sd_of[2], w1, 2); pr *= q
+        a3, q = game(sd_of[3], sd_of[6], 2); pr *= q
+        a4, q = game(sd_of[4], sd_of[5], 2); pr *= q
+        b1, q = game(a1, a4, 3); pr *= q
+        b2, q = game(a2, a3, 3); pr *= q
+        ch_, q = game(b1, b2, 4); pr *= q
+        if pr == 0: continue
+        for o in [sd_of[k] for k in range(1, 7)] + [w1, w2]: reachN[o][0] += pr
+        for o in (a1, a2, a3, a4): reachN[o][1] += pr
+        for o in (b1, b2): reachN[o][2] += pr
+        reachN[ch_][3] += pr
+    jo = {r[0]: r for r in J['odds']}
+    eq('odds teams', sorted(jo), sorted(sd_of[k] for k in range(1, 11)))
+    for o, r in jo.items():
+        eq(f'odds {o}', r[2:], reachN[o], 1e-6)
+    eq('title odds sum to 1', sum(r[5] for r in J['odds']), 1, 1e-6)
+
+# ---------------- playoff streaks, droughts ----------------
+def made(s):
+    return any(r['y'] == s['y'] and r['o'] == s['o'] and r['t'] == 'po' for r in rows) or s.get('clinch') in ('bye', 'po')
+po_runs, miss_runs = [], []
+active = {s['o'] for s in seasons if s['y'] == years[-1]}
+for o in owners:
+    ys = sorted(s['y'] for s in seasons if s['o'] == o); last = ys[-1]
+    for test, out, pool in ((lambda s: made(s), po_runs, ys), (lambda s: not made(s), miss_runs, [y for y in ys if S[(y, o)]['fin'] is not None or S[(y, o)].get('clinch') == 'out'])):
+        run = None; prev = None
+        for y in pool:
+            ok = test(S[(y, o)])
+            if ok and run and prev == y - 1: run[1] = y
+            elif ok: run = [y, y]; out.append((o, run))
+            else: run = None
+            prev = y
+def norm(lst):
+    return sorted([[o, r[1] - r[0] + 1, r[0], r[1], r[1] == max(s['y'] for s in seasons if s['o'] == o) and o in active] for o, r in lst], key=lambda x: (-x[1], -x[3]))
+for nm, mine in (('poStreaks', norm(po_runs)), ('missStreaks', norm(miss_runs))):
+    js = J[nm]
+    eq(f'{nm} count', len(js), len(mine)); eq(f'{nm} lengths', [x[1] for x in js], [x[1] for x in mine])
+    eq(f'{nm} set', sorted(map(tuple, js)), sorted(map(tuple, mine)))
+dr = []
+for o in sorted(active):
+    t = [s['y'] for s in seasons if s['o'] == o and s['fin'] == 1]
+    dr.append([o, sum(1 for s in seasons if s['o'] == o and s['fin'] is not None and (not t or s['y'] > max(t))), max(t) if t else None])
+eq('droughts', sorted(map(tuple, J['droughts'])), sorted(map(tuple, dr)))
+eq('droughts order', [x[1] for x in J['droughts']], sorted([x[1] for x in dr], reverse=True))
+
+# ---------------- time machine: every champion vs every champion ----------------
+ravg = statistics.mean(r['pf'] for r in reg)
+def era(y, o): return [r['pf'] * ravg / lppg[y] for r in reg if r['y'] == y and r['o'] == o]
+for ya, oa, yb, ob, p in J['tm']:
+    A, B = era(ya, oa), era(yb, ob)
+    w = sum(1 for x in A for z in B if x > z + 1e-9); t = sum(1 for x in A for z in B if abs(x - z) <= 1e-9)
+    eq(f'time machine {ya} {oa} vs {yb} {ob}', p, (w + t / 2) / (len(A) * len(B)), 1e-6)
 print(f'{checks} checks, {len(fails)} failures')
 for f in fails[:40]: print('FAIL', f)
 live = sorted({s['y'] for s in seasons if s['fin'] is None})

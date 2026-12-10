@@ -35,6 +35,10 @@ out.seasonX = D.seasons.map(s => [s.y, N(s.o), s.score == null ? null : +s.score
 out.rankings = Object.fromEntries(['best', 'bestReg', 'luckyReg', 'unluckyReg', 'luckyAll', 'unluckyAll', 'bestChamps', 'bestNonChamps', 'luckyRuns', 'unluckyExits'].map(k => [k, D.rankings[k].map(s => [s.y, N(s.o)])]));
 out.titleRank = D.rankings.allChamps.map(s => [s.y, N(s.o), +s.titleScore.toFixed(6)]);
 out.elo = D.elo.map(e => [N(e.o), +e.current.toFixed(6), +e.peak.r.toFixed(6), e.peak.y, e.ends.map(x => [x.y, +x.r.toFixed(6)])]);
+out.odds = D.odds ? D.odds.teams.map(t => [N(t.o), t.seed, +t.qf.toFixed(9), +t.sf.toFixed(9), +t.final.toFixed(9), +t.title.toFixed(9)]) : null;
+out.poStreaks = D.poStreaks.po.map(r => [N(r.o), r.len, r.start, r.end, r.active]); out.missStreaks = D.poStreaks.miss.map(r => [N(r.o), r.len, r.start, r.end, r.active]);
+out.droughts = D.droughts.map(d => [N(d.o), d.n, d.last]);
+{ const C = D.rankings.allChamps; out.tm = []; C.forEach(a => C.forEach(b => out.tm.push([a.y, N(a.o), b.y, N(b.o), +D.timeMachine(a, b).p.toFixed(9)]))); }
 // steeze
 out.sz = { table: S.table.map(t => ({ t: t.t, mgr: t.mgr, years: t.years, W: t.W, L: t.L, T: t.T, PF: t.PF, PA: t.PA, gold: t.gold, silver: t.silver, bronze: t.bronze, sg: t.sgWins, avgPlace: +t.avgPlace.toFixed(6) })),
   standings: S.standings.map(st => [st.y, st.line.map(l => [l.t, l.W, l.L, l.PF, l.PA, l.KP, l.seed])]),

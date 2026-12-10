@@ -413,9 +413,63 @@
     });
     career.forEach(c => { const e = elo[c.o]; c.elo = e.current; c.eloPeak = e.peak.r; });
 
+    // ===== live playoff odds: exact bracket math, each game a normal model of the two teams' live-season scores =====
+    const erf = x => { const t = 1 / (1 + .3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+    const Phi = z => .5 * (1 + erf(z / Math.SQRT2));
+    const odds = (() => {
+      if (!liveYear) return null;
+      const ls = seasons.filter(s => s.y === liveYear), seedOf = {};
+      ls.forEach(s => { seedOf[s.seed] = s.o; });
+      if (ls.length !== 12 || ls.filter(s => s.clinch === 'bye' || s.clinch === 'po').length !== 10) return null;   // 10-team bracket only
+      const st = {};
+      ls.forEach(s => { const v = regRows.filter(r => r.y === liveYear && r.o === s.o).map(r => r.pf), n = v.length, mu = v.reduce((a, b) => a + b, 0) / n;
+        st[s.o] = { mu, sd: Math.sqrt(v.reduce((a, x) => a + (x - mu) * (x - mu), 0) / (n - 1)) }; });
+      const pWin = (a, b) => Phi((st[a].mu - st[b].mu) / Math.sqrt(st[a].sd ** 2 + st[b].sd ** 2));
+      const played = games.filter(g => g.y === liveYear && g.type === 'po');
+      const play = (A, B, wk) => { const out = {};
+        Object.entries(A).forEach(([a, pa]) => Object.entries(B).forEach(([b, pb]) => { a = +a; b = +b;
+          const g = played.find(x => x.wk === wk && ((x.w === a && x.l === b) || (x.w === b && x.l === a)));
+          const pa_ = g ? (g.w === a ? 1 : 0) : pWin(a, b);
+          out[a] = (out[a] || 0) + pa * pb * pa_; out[b] = (out[b] || 0) + pa * pb * (1 - pa_); }));
+        return out; };
+      const one = sd => ({ [seedOf[sd]]: 1 });
+      const wc1 = play(one(7), one(10), 1), wc2 = play(one(8), one(9), 1);
+      const q1 = play(one(1), wc2, 2), q2 = play(one(2), wc1, 2), q3 = play(one(3), one(6), 2), q4 = play(one(4), one(5), 2);
+      const s1 = play(q1, q4, 3), s2 = play(q2, q3, 3), f = play(s1, s2, 4);
+      const reach = (...ds) => o => ds.reduce((a, d) => a + (d[o] || 0), 0);
+      const qf = reach(wc1, wc2), sf = reach(q1, q2, q3, q4), fi = reach(s1, s2), ti = reach(f);
+      const teams = ls.filter(s => s.seed <= 10).map(s => ({ o: s.o, seed: s.seed, mu: st[s.o].mu, sd: st[s.o].sd, qf: s.seed <= 6 ? 1 : qf(s.o), sf: sf(s.o), final: fi(s.o), title: ti(s.o) }))
+        .sort((a, b) => b.title - a.title || a.seed - b.seed);
+      return { y: liveYear, teams, pWin, played: played.length };
+    })();
+
+    // ===== time machine: era-adjusted regular-season scores, every score of one season against every score of another =====
+    const allRegAvg = regRows.reduce((a, r) => a + r.pf, 0) / regRows.length;
+    const eraScores = s => regRows.filter(r => r.y === s.y && r.o === s.o).sort((a, b) => a.wk - b.wk).map(r => r.pf * allRegAvg / leaguePPG[s.y]);
+    const timeMachine = (sa, sb) => { const A = eraScores(sa), B = eraScores(sb); let w = 0, t = 0;
+      A.forEach(x => B.forEach(y => { if (Math.abs(x - y) < 1e-9) t++; else if (x > y) w++; }));
+      const n = A.length * B.length; return { p: (w + t / 2) / n, A, B, avgA: A.reduce((a, b) => a + b, 0) / A.length, avgB: B.reduce((a, b) => a + b, 0) / B.length }; };
+
+    // ===== playoff streaks and droughts (a manager's consecutive seasons in the league; clinched berths count) =====
+    const runsOf = (ss, test) => { const out = []; let cur = null;
+      ss.forEach((s, i) => { const ok = test(s), cont = i && s.y === ss[i - 1].y + 1;
+        if (ok && cur && cont) { cur.end = s.y; cur.len++; } else if (ok) { cur = { start: s.y, end: s.y, len: 1 }; out.push(cur); } else cur = null; });
+      return out; };
+    const poStreaks = { po: [], miss: [] };
+    career.forEach(c => {
+      const ss = c.seasons.slice().sort((a, b) => a.y - b.y), last = ss[ss.length - 1];
+      runsOf(ss, s => s.madePO).forEach(r => poStreaks.po.push({ o: c.o, ...r, active: r.end === last.y && c.active }));
+      runsOf(ss.filter(s => s.done || s.clinch === 'out'), s => !s.madePO).forEach(r => poStreaks.miss.push({ o: c.o, ...r, active: r.end === last.y && c.active }));
+      const lt = c.titles.length ? c.titles[c.titles.length - 1] : null;
+      c.titleDrought = c.active ? ss.filter(s => s.done && (lt == null || s.y > lt)).length : null;
+    });
+    const byLen = (a, b) => b.len - a.len || b.end - a.end || a.o - b.o;
+    poStreaks.po.sort(byLen); poStreaks.miss.sort(byLen);
+    const droughts = career.filter(c => c.active).map(c => ({ o: c.o, n: c.titleDrought, last: c.titles.length ? c.titles[c.titles.length - 1] : null })).sort((a, b) => b.n - a.n || a.o - b.o);
+
     return { owners, games, rows, seasons, years, lastYear, doneYears, liveYear, leaguePPG, champs, finals, career, h2h, records, ROUND, seasonMap,
       scheduleSwap, weeklyRanks, winByScore, volatility, closeGames, winsRace, seedOutcomes, moves, gameLog,
-      awards, weekNums, byWeekNum, halves, weekGrid, startAfter, rankings, elo, beatShare, ELO: { K: ELO_K, KEEP: ELO_KEEP } };
+      awards, weekNums, byWeekNum, halves, weekGrid, startAfter, rankings, elo, beatShare, ELO: { K: ELO_K, KEEP: ELO_KEEP }, odds, timeMachine, eraScores, allRegAvg, poStreaks, droughts };
   }
 
   function d3range(a, b, step = 1) { const out = []; for (let x = a; x < b; x += step) out.push(x); return out; }

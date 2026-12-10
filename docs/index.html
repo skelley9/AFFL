@@ -297,7 +297,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
 .sz-wk { margin: 12px 0 2px; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
 /* jump box */
 .jump { position: relative; flex: 1 1 100%; max-width: 520px; order: 3; }
-.jump input { width: 100%; background: color-mix(in srgb, var(--bg) 12%, transparent); color: inherit; border: 1px solid color-mix(in srgb, var(--bg) 30%, transparent); border-radius: 8px; padding: 8px 12px; }
+.jump input { width: 100%; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 8px; padding: 8px 12px; }
 .jump input::placeholder { color: inherit; opacity: .6; }
 .jump-res { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2); overflow: hidden; }
 .jump-res button { display: grid; grid-template-columns: 1fr auto; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 9px 12px; cursor: pointer; }
@@ -306,6 +306,18 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
 .jump-res .k { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); align-self: center; }
 .jump-res .s { display: block; font-size: .8rem; color: var(--muted); }
 .yr-nav { display: flex; gap: 8px; align-items: center; }
+/* odds */
+.odds-games { display: grid; gap: 8px 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.odds-g { display: grid; grid-template-columns: 1fr; gap: 3px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: .9rem; }
+.odds-g .k { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+.odds-g span:last-child { text-align: right; }
+.theme-btn { background: none; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); color: inherit; border-radius: 8px; padding: 7px 10px; cursor: pointer; font-size: .85rem; }
+.tm-big { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; text-align: center; margin: 6px 0 10px; }
+.tm-big .p { font-family: var(--display); font-weight: 800; font-size: clamp(2.2rem, 7vw, 3.4rem); line-height: 1; }
+.tm-big .w { font-family: var(--display); font-weight: 700; font-size: 1.2rem; text-transform: uppercase; }
+.tm-big .s { font-size: .82rem; color: var(--muted); }
+#to-top { position: fixed; right: 16px; bottom: 16px; z-index: 30; border-radius: 999px; padding: 9px 13px; box-shadow: 0 4px 14px rgba(0,0,0,.18); opacity: 0; pointer-events: none; transition: opacity .2s; }
+#to-top.on { opacity: 1; pointer-events: auto; }
 /* top 25 */
 .tp-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .tp-list { list-style: none; margin: 6px 0 0; padding: 0; counter-reset: tp; }
@@ -344,6 +356,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
   <div class="masthead-in">
     <div class="brand"><h1>AFFL</h1><span class="sub" id="span-years">Record Book</span></div>
     <div class="strip" id="strip"></div>
+    <button class="theme-btn" id="theme-btn" aria-label="Color theme">Theme: Auto</button>
     <div class="jump" role="search"><input type="search" id="jump" placeholder="Jump to a manager, year or team name  ( / )" aria-label="Jump to a manager, year or team name" autocomplete="off" spellcheck="false"><div class="jump-res" id="jump-res" role="listbox" hidden></div></div>
   </div>
 </header>
@@ -380,6 +393,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
       <div class="champs" id="champs"></div>
       <div class="ringboard" id="ringboard"></div>
     </div>
+    <div class="card" id="odds-card" hidden></div>
     <div>
       <h3 style="margin-bottom:10px">Storylines</h3>
       <div class="insights" id="insights"></div>
@@ -540,6 +554,13 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
       <select id="cp-b" aria-label="Second manager"></select>
     </div>
     <div class="card" id="cp-card"></div>
+    <div class="card">
+      <div class="card-head"><div><h3>Time machine: season vs season</h3><p class="lede">Pit any two team-seasons against each other. Scores are adjusted for era (each week scaled to the all-time league average), then every weekly score of one team meets every weekly score of the other.</p></div>
+        <div class="controls"><button class="btn" id="tm-rand">Random matchup</button><button class="btn" id="tm-champs">Best two champs</button></div></div>
+      <div class="controls"><select id="tm-a" aria-label="First season"></select><span class="dim">vs</span><select id="tm-b" aria-label="Second season"></select></div>
+      <div id="tm-out"></div>
+      <div class="chart" id="ch-tm"></div>
+    </div>
     <div class="grid2">
       <div class="card"><h3>Finish by season</h3><p class="lede">Final standing each year, side by side.</p><div class="chart" id="ch-cp-fin"></div></div>
       <div class="card"><h3>Scoring vs the league</h3><p class="lede">Points per game above or below each season's league average.</p><div class="chart" id="ch-cp-ppg"></div></div>
@@ -686,6 +707,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
     </div>
   </section>
 </main>
+<button class="btn" id="to-top" aria-label="Back to top">↑ Top</button>
 <footer id="foot"></footer>
 <div id="tip" role="tooltip"></div>
 
@@ -984,6 +1006,29 @@ function drawTopChart() {
   d3.select(el).append('div').attr('class', 'legend').html(`<span><span class="sw" style="background:${dot};border-radius:50%"></span>A season</span><span><span class="sw" style="background:${gold};border-radius:50%"></span>Champion</span>${data.some(s => !s.done) ? `<span><span class="sw" style="box-shadow:inset 0 0 0 2px ${acc};border-radius:50%"></span>${D.liveYear}, playoffs live</span>` : ''}${top.size ? '<span>Labeled: top 5</span>' : ''}`);
 }
 
+// ---------- live playoff odds
+function drawOdds(el) {
+  const O = D.odds, T = O.teams, bySeed = sd => T.find(t => t.seed === sd);
+  const pc = x => x >= .9995 ? '100%' : x < .0005 ? '<0.1%' : (x * 100).toFixed(x * 100 < 9.95 ? 1 : 0) + '%';
+  const wcs = [[7, 10], [8, 9]].map(([a, b]) => { const A = bySeed(a), B = bySeed(b); return { A, B, p: O.pWin(A.o, B.o) }; });
+  const qfs = [[3, 6], [4, 5]].map(([a, b]) => { const A = bySeed(a), B = bySeed(b); return { A, B, p: O.pWin(A.o, B.o) }; });
+  const fav = T[0];
+  el.innerHTML = `<div class="card-head"><div><h3>${O.y} title odds</h3><p class="lede">Every bracket outcome, weighted by how each team scored this season (average and week-to-week swing). ${O.played ? `${O.played} playoff game${O.played === 1 ? '' : 's'} already decided.` : 'No playoff games played yet.'} ${esc(NICK(fav.o))} is the favorite at ${pc(fav.title)}.</p></div></div>
+    <div class="odds-games">${wcs.concat(qfs).map((m, i) => `<div class="odds-g"><span class="k">${i < 2 ? 'Wild card' : 'Quarterfinal'}</span><span><b>${esc(NICK(m.A.o))}</b> <span class="dim">(${m.A.seed})</span> ${pc(m.p)}</span><div class="bar nomid"><i style="width:${(m.p * 100).toFixed(1)}%"></i></div><span><b>${esc(NICK(m.B.o))}</b> <span class="dim">(${m.B.seed})</span> ${pc(1 - m.p)}</span></div>`).join('')}</div>
+    <div class="scroll" style="margin-top:12px"><table id="odds-table"></table></div>
+    <p class="note">Model: each game is a normal draw from both teams' ${O.y} weekly scores, and the fixed bracket (1 vs 8/9 winner, 2 vs 7/10 winner, 3 vs 6, 4 vs 5; no reseeding) is solved exactly. Seeds 1 to 6 have byes. Odds update as playoff results are added.</p>`;
+  const bar = x => `<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end"><span>${pc(x)}</span><div class="bar nomid" style="width:70px"><i style="width:${(x * 100).toFixed(1)}%;background:var(--gold)"></i></div></div>`;
+  sortable(el.querySelector('#odds-table'), [
+    { k: 'seed', h: 'Seed', v: t => t.seed, asc: 1, f: t => t.seed },
+    { k: 'nm', h: 'Manager', l: 1, v: t => NICK(t.o), asc: 1, f: t => mgr(t.o) },
+    { k: 'mu', h: 'Avg score', v: t => t.mu, f: t => `${f1(t.mu)} <span class="dim">±${f1(t.sd)}</span>`, title: 'Average weekly score this season, ± its standard deviation' },
+    { k: 'qf', h: 'Quarters', v: t => t.qf, f: t => t.seed <= 6 ? '<span class="dim">Bye</span>' : pc(t.qf) },
+    { k: 'sf', h: 'Semis', v: t => t.sf, f: t => pc(t.sf) },
+    { k: 'f', h: 'Final', v: t => t.final, f: t => pc(t.final) },
+    { k: 'ti', h: 'Title', v: t => t.title, f: t => bar(t.title) },
+  ], T, { k: 'ti', asc: false });
+}
+
 // ---------- OVERVIEW
 R.overview = function () {
   // champions
@@ -1007,6 +1052,7 @@ R.overview = function () {
   // insights
   $('#insights').innerHTML = buildInsights().map(i => `<div class="insight ${i.tone ? 't-' + i.tone : ''}"><div class="k">${i.k}</div><h4>${i.h}</h4><p>${i.p}</p></div>`).join('');
 
+  if (D.odds) { $('#odds-card').hidden = false; drawOdds($('#odds-card')); }
   drawHeatmap();
   $('#hm-all').onchange = drawHeatmap;
   drawScoring();
@@ -1446,6 +1492,11 @@ R.records = function () {
     { h: 'Worst regular seasons', list: Rr.seasonWorst, v: s => pct(s.pct), d: s => `${mgr(s.o)} ${D.rec(s)}, <button class="linkish" data-yr="${s.y}" style="font-weight:500">${s.y}</button> · ${finFin(s)}` },
     { h: 'Best scoring seasons', sub: 'Pts/game above that year\'s league average', list: Rr.seasonPPG, v: s => sgn(s.ppgPlus), d: s => `${mgr(s.o)} ${s.y}, ${f1(s.ppg)}/game · ${finFin(s)}` },
     { h: 'Worst scoring seasons', sub: 'Pts/game below that year\'s league average', list: Rr.seasonLowPPG, v: s => sgn(s.ppgPlus), d: s => `${mgr(s.o)} ${s.y}, ${f1(s.ppg)}/game · ${finFin(s)}` },
+    { h: 'Longest playoff streaks', sub: 'Straight seasons making the playoffs (a clinched berth counts)', list: D.poStreaks.po, v: r => r.len, d: r => `${mgr(r.o)} · ${r.start}${r.end !== r.start ? '–' + r.end : ''}${r.active ? ' <span class="pill po">active</span>' : ''}` },
+    { h: 'Longest playoff droughts', sub: 'Straight seasons missing the playoffs', list: D.poStreaks.miss, v: r => r.len, d: r => `${mgr(r.o)} · ${r.start}${r.end !== r.start ? '–' + r.end : ''}${r.active ? ' <span class="pill">active</span>' : ''}` },
+    { h: 'Longest active title droughts', sub: `Completed seasons since a ${D.lastYear} manager last won it all`, list: D.droughts, v: d => d.n, d: d => `${mgr(d.o)} · ${d.last ? 'last title ' + d.last : 'never won one'}` },
+    { h: 'Highest Elo ever', sub: 'Peak power rating (Deep Dives)', list: D.elo.slice().sort((a, b) => b.peak.r - a.peak.r), v: e => Math.round(e.peak.r), d: e => `${mgr(e.o)} · ${e.peak.y} ${e.peak.g.label}` },
+    { h: 'Best Season Scores', sub: 'Regular season plus playoff result (Top 25)', list: D.rankings.best, v: s => f1(s.score), d: s => `${mgr(s.o)} <button class="linkish" data-yr="${s.y}" style="font-weight:500">${s.y}</button> · ${D.rec(s)} · ${resultTxt(s)}` },
     { h: 'Ties', sub: `${Rr.ties.length} in league history`, list: Rr.ties.slice().sort((a, b) => b.ws - a.ws), v: g => sc(g.ws), d: g => `${mgr(g.w)} and ${mgr(g.l)} · ${g.y} ${g.label}${g.tb != null ? ` <span class="dim">(${esc(NICK(g.tb))} advanced on a tiebreaker)</span>` : ''}` },
   ];
   $('#records').innerHTML = cards.map((c, i) => `<div class="card" id="rec-${i}"><h3>${c.h}</h3>${c.sub ? `<p class="lede" style="font-size:.85rem">${c.sub}</p>` : ''}<ul class="rec-list"></ul><button class="linkish more" data-i="${i}" style="font-weight:600">Show top 10</button></div>`).join('');
@@ -1497,6 +1548,7 @@ ${ch ? `    <div class="tiles" style="margin-top:14px">
     <div class="card"><h3>${live ? 'Regular-season standings' : 'Final standings'}</h3><div class="scroll"><table id="yr-table"></table></div></div>
     ${live && !rounds.length ? '' : `<div class="card"><h3>Playoffs</h3>${rounds.map(([wk, gs]) => `<h4 style="margin:12px 0 2px;font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)">${D.ROUND[wk]}</h4><div class="gl">${gs.map(g => gameRow(g, true)).join('')}</div>`).join('')}</div>`}
   </div>
+  ${live && D.odds && D.odds.y === y ? '<div class="card" id="yr-odds"></div>' : ''}
   <div class="card"><h3>Team by team</h3><p class="lede">Tap a team for its season story. ${live ? 'Ordered by seed.' : 'Ordered by finish.'}</p><ol class="tp-list" id="yr-stories"></ol></div>
   <div class="card"><h3>Luck check</h3><p class="lede">Actual wins vs all-play expected wins. ${ss.filter(s => Math.abs(s.luck - luckiest.luck) < 1e-9).map(s => mgr(s.o)).join(' and ')} got the softest schedule (${sgn(luckiest.luck)}); ${ss.filter(s => Math.abs(s.luck - unl.luck) < 1e-9).map(s => mgr(s.o)).join(' and ')} the cruelest (${sgn(unl.luck)}).</p><div class="chart" id="ch-yr-luck"></div></div>
   <div class="card"><h3>How these seasons rank all-time</h3><p class="lede">Each team's ${y} regular season against all ${D.seasons.length} seasons in league history. 1st is best; for luck, 1st is luckiest. Ties share a rank.</p><div class="scroll"><table id="yr-ranks"></table></div></div>`;
@@ -1525,6 +1577,7 @@ ${ch ? `    <div class="tiles" style="margin-top:14px">
     { k: 'l', h: 'Wk 7+', v: s => s.late.pct, f: s => rec(s.late.W, s.late.L, s.late.T), title: 'Record from Week 7 on' },
     { k: 'sc', h: live ? 'Reg score' : 'Score', v: s => live ? s.regScore : s.score, f: s => f1(live ? s.regScore : s.score), title: live ? 'Regular-season score, 0 to 100 (Top 25 tab)' : 'Season Score, 0 to 100 (Top 25 tab)' },
   ], ss, { k: live ? 'seed' : 'fin', asc: true });
+  if ($('#yr-odds')) drawOdds($('#yr-odds'));
   $('#yr-stories').innerHTML = ss.slice().sort((a, b) => live ? a.seed - b.seed : a.fin - b.fin).map(s => `<li><details><summary><span class="rk">${live ? s.seed : s.fin}</span><span class="who2"><span class="t1"><span>${esc(NICK(s.o))}</span>${s.champ ? '<span class="pill gold">Champ</span>' : ''}</span><span class="t2">${esc(s.team)} · ${D.rec(s)} · ${resultTxt(s)}</span></span><span class="val">${f1(live ? s.regScore : s.score)}<small>${live ? 'Reg score' : 'Score'}</small></span><span class="chev" aria-hidden="true">›</span></summary><div class="tp-body"><p>${seasonStory(s, s.poGames.length ? 'po' : null)}</p>${s.parts ? partsHTML(s) : ''}</div></details></li>`).join('');
   drawYrLuck(y);
   addSeasonRace(y);
@@ -2052,8 +2105,40 @@ R.compare = function () {
   $('#cp-a').onchange = drawCompare; $('#cp-b').onchange = drawCompare;
   $('#cp-swap').onclick = () => { const a = $('#cp-a').value; $('#cp-a').value = $('#cp-b').value; $('#cp-b').value = a; drawCompare(); };
   drawCompare();
+  initTM();
 };
-R.compare.refresh = () => drawCompareCharts();
+R.compare.refresh = () => { drawCompareCharts(); drawTM(); };
+function initTM() {
+  const opts = D.seasons.slice().sort((a, b) => b.y - a.y || NICK(a.o).localeCompare(NICK(b.o))).map(s => `<option value="${s.y}|${s.o}">${s.y} ${esc(NICK(s.o))} · ${D.rec(s)}${s.champ ? ' · Champ' : ''}</option>`).join('');
+  $('#tm-a').innerHTML = opts; $('#tm-b').innerHTML = opts;
+  const set = (a, b) => { $('#tm-a').value = a.y + '|' + a.o; $('#tm-b').value = b.y + '|' + b.o; drawTM(); };
+  const C = D.rankings.allChamps; set(C[0], C[1]);
+  $('#tm-a').onchange = $('#tm-b').onchange = drawTM;
+  $('#tm-champs').onclick = () => set(C[0], C[1]);
+  $('#tm-rand').onclick = () => { const n = D.seasons.length, i = Math.floor(Math.random() * n); let j = Math.floor(Math.random() * (n - 1)); if (j >= i) j++; set(D.seasons[i], D.seasons[j]); };
+}
+function drawTM() {
+  if (!$('#tm-a').value) return;
+  const get = v => { const [y, o] = v.split('|').map(Number); return D.seasons.find(s => s.y === y && s.o === o); };
+  const a = get($('#tm-a').value), b = get($('#tm-b').value), r = D.timeMachine(a, b);
+  const nm = s => `${s.y} ${esc(NICK(s.o))}`;
+  const fav = r.p > .5 ? a : r.p < .5 ? b : null, fp = Math.max(r.p, 1 - r.p);
+  const gm = Math.round(fp * 13);
+  $('#tm-out').innerHTML = `<div class="tm-big"><div><div class="w">${nm(a)}</div><div class="p ${r.p >= .5 ? 'pos' : ''}">${Math.round(r.p * 100)}%</div><div class="s">${esc(a.team)}<br>${D.rec(a)} · ${resultTxt(a)}<br>${f1(r.avgA)} a game, era-adjusted</div></div><div class="dim">vs</div><div><div class="w">${nm(b)}</div><div class="p ${r.p <= .5 ? 'pos' : ''}">${Math.round((1 - r.p) * 100)}%</div><div class="s">${esc(b.team)}<br>${D.rec(b)} · ${resultTxt(b)}<br>${f1(r.avgB)} a game, era-adjusted</div></div></div>
+    <p class="summary-line">${a === b ? 'Same season on both sides: a coin flip.' : fav ? `<b>${nm(fav)}</b> wins ${Math.round(fp * 100)}% of the ${r.A.length * r.B.length} score pairings, about ${gm}-${13 - gm} over a 13-game season.` : 'Dead even across every score pairing.'} Era adjustment: ${a.y} scores ×${(D.allRegAvg / D.leaguePPG[a.y]).toFixed(2)}${a.y !== b.y ? `, ${b.y} scores ×${(D.allRegAvg / D.leaguePPG[b.y]).toFixed(2)}` : ''}.</p>`;
+  const el = $('#ch-tm'); el.innerHTML = '';
+  const W = el.clientWidth, H = 120, m = { t: 10, r: 14, b: 24, l: 14 };
+  const all = r.A.concat(r.B), x = d3.scaleLinear([Math.floor(d3.min(all) / 10) * 10, Math.ceil(d3.max(all) / 10) * 10], [m.l, W - m.r]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H);
+  svg.append('g').selectAll('text').data(x.ticks(8)).join('text').attr('x', d => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text(d => d);
+  svg.append('g').attr('class', 'grid').selectAll('line').data(x.ticks(8)).join('line').attr('x1', d => x(d)).attr('x2', d => x(d)).attr('y1', m.t).attr('y2', H - m.b);
+  [[r.A, 30, css('--s1'), a], [r.B, 70, css('--s2'), b]].forEach(([v, yy, c, s]) => {
+    svg.append('g').selectAll('circle').data(v).join('circle').attr('cx', d => x(d)).attr('cy', yy).attr('r', 6).attr('fill', c).attr('opacity', .75).attr('stroke', css('--surface'))
+      .on('pointerenter pointermove', (ev, d) => showTip(`<b>${nm(s)}</b><br>${f1(d)} era-adjusted`, ev)).on('pointerleave', hideTip);
+    const mean = d3.mean(v); svg.append('line').attr('x1', x(mean)).attr('x2', x(mean)).attr('y1', yy - 12).attr('y2', yy + 12).attr('stroke', c).attr('stroke-width', 3);
+  });
+  d3.select(el).append('div').attr('class', 'legend').html(`<span><span class="sw" style="background:${css('--s1')};border-radius:50%"></span>${nm(a)} weekly scores</span><span><span class="sw" style="background:${css('--s2')};border-radius:50%"></span>${nm(b)}</span><span>Bar: average</span>`);
+}
 function drawCompare() {
   const a = +$('#cp-a').value, b = +$('#cp-b').value;
   const A = career(a), B = career(b);
@@ -2627,11 +2712,23 @@ function initJump() {
   });
 }
 
+// ---------- theme toggle (auto follows the device) and back-to-top
+(function () {
+  const btn = $('#theme-btn'), KEY = 'affl-theme', modes = ['auto', 'light', 'dark'];
+  let m = 'auto'; try { m = localStorage.getItem(KEY) || 'auto'; } catch (e) { }
+  const apply = () => { if (m === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', m); btn.textContent = 'Theme: ' + m[0].toUpperCase() + m.slice(1); };
+  if (m !== 'auto') apply(); else btn.textContent = 'Theme: Auto';
+  btn.onclick = () => { m = modes[(modes.indexOf(m) + 1) % 3]; try { localStorage.setItem(KEY, m); } catch (e) { } apply(); };
+  const tt = $('#to-top');
+  window.addEventListener('scroll', () => tt.classList.toggle('on', window.scrollY > 900), { passive: true });
+  tt.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+})();
+
 // ---------- boot
 let rz;
 window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const v = (location.hash || '#overview').slice(1); if (rendered[v] && R[v].refresh) R[v].refresh(); }, 150); });
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
-const rethemes = () => { Object.keys(rendered).forEach(k => delete rendered[k]); route(); };
+const rethemes = () => { if (!D) return; Object.keys(rendered).forEach(k => delete rendered[k]); route(); };
 mq.addEventListener && mq.addEventListener('change', rethemes);
 new MutationObserver(rethemes).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 

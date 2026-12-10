@@ -105,6 +105,25 @@ async def main():
         if not (await pg.evaluate("document.querySelector('#yr-body h2').textContent")).startswith('2014'): errs.append('ArrowRight did not step to 2014')
         await pg.click('.yr-nav button[aria-label="Previous season"]'); await pg.wait_for_timeout(150)
         if not (await pg.evaluate("document.querySelector('#yr-body h2').textContent")).startswith('2013'): errs.append('Previous-season button failed')
+        # live playoff odds on the overview and the live season page
+        await pg.evaluate("location.hash='overview'"); await pg.wait_for_timeout(250)
+        if await pg.evaluate("!!document.querySelector('#odds-card:not([hidden]) #odds-table')"):
+            tot = await pg.evaluate("[...document.querySelectorAll('#odds-table tbody tr')].length")
+            if tot != 10: errs.append(f'ODDS table has {tot} rows')
+            await scan('odds')
+        # time machine: default, random a few times, champs button
+        await pg.evaluate("location.hash='compare'"); await pg.wait_for_timeout(250)
+        for _ in range(8):
+            await pg.click('#tm-rand'); await pg.wait_for_timeout(30); await scan('time machine')
+        await pg.click('#tm-champs'); await pg.wait_for_timeout(30)
+        pa = await pg.evaluate("[...document.querySelectorAll('#tm-out .p')].map(e => parseInt(e.textContent))")
+        if len(pa) != 2 or abs(sum(pa) - 100) > 1: errs.append(f'TIME MACHINE odds do not add to 100: {pa}')
+        # theme toggle cycles and persists
+        for want in ['light', 'dark', None]:
+            await pg.click('#theme-btn'); await pg.wait_for_timeout(120)
+            got = await pg.evaluate("document.documentElement.getAttribute('data-theme')")
+            if got != want: errs.append(f'THEME expected {want} got {got}')
+        await scan('after theme cycle')
         # Elo chips
         await pg.evaluate("location.hash='dives'"); await pg.wait_for_timeout(250)
         for o in await pg.eval_on_selector_all('#elo-chips .chip[aria-pressed=false]', 'els => els.slice(0, 5).map(e => e.dataset.o)'):
