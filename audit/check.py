@@ -71,7 +71,7 @@ for o in owners:
     eq(f'pfCrowns {o}', c['pfCrowns'], pfc)
     po = [r for r in rows if r['o'] == o and r['t'] == 'po']
     eq(f'playoff {o}', c['po'], [sum(r['res'] == 'W' for r in po), sum(r['res'] == 'L' for r in po), sum(r['res'] == 'T' for r in po), sum(r['pf'] for r in po), sum(r['pa'] for r in po)])
-    eq(f'poApps {o}', c['poApps'], len({r['y'] for r in po}))
+    eq(f'poApps {o}', c['poApps'], len({r['y'] for r in po} | {s['y'] for s in ss if s.get('clinch') in ('bye', 'po')}))
     eq(f'finals {o}', c['finals'], sum(1 for g in finals if o in (g['wo'], g['lo'])))
     eq(f'career highs {o}', c['highs'], sum(ap[(s['y'], o)][3] for s in ss))
     eq(f'career luck {o}', c['luck'], sum(luck[(s['y'], o)] for s in ss))
@@ -92,10 +92,45 @@ for r in wb['All Time Totals'].iter_rows(min_row=2, values_only=True):
     # the sheet runs through the last finished season; take out any in-progress season (its regular season only)
     lv = [s for s in seasons if s['o'] == nm and s['fin'] is None]
     sub = lambda k: sum(s[k] for s in lv)
-    mine = dict(GP=c['W'] + c['L'] + c['T'] - sub('W') - sub('L') - sub('T'), W=c['W'] - sub('W'), L=c['L'] - sub('L'), T=c['T'] - sub('T'), PF=c['PF'] - sub('PF'), PA=c['PA'] - sub('PA'), seasons=c['n'] - len(lv), rings=len(c['titles']), apps=c['poApps'], poW=c['po'][0], poL=c['po'][1], poPF=c['po'][3], poPA=c['po'][4])
+    mine = dict(GP=c['W'] + c['L'] + c['T'] - sub('W') - sub('L') - sub('T'), W=c['W'] - sub('W'), L=c['L'] - sub('L'), T=c['T'] - sub('T'), PF=c['PF'] - sub('PF'), PA=c['PA'] - sub('PA'), seasons=c['n'] - len(lv), rings=len(c['titles']), apps=c['poApps'] - sum(s.get('clinch') in ('bye', 'po') for s in lv), poW=c['po'][0], poL=c['po'][1], poPF=c['po'][3], poPA=c['po'][4])
     theirs = dict(GP=r[1], W=r[2], L=r[3], T=r[4], PF=r[6], PA=r[7], seasons=r[10], rings=r[11], apps=r[12], poW=r[15], poL=r[16], poPF=r[17], poPA=r[18])
     for k in mine:
         if mine[k] != theirs[k]: sheet_diffs.append((nm, k, 'site', mine[k], 'sheet', theirs[k]))
+
+# final standings rule, re-derived here on its own: band by the playoff round you went out in
+# (champion, runner-up, semifinal, quarterfinal, wild card, missed), seed inside the band; consolation games never count
+for y in years:
+    ss = [s for s in seasons if s['y'] == y]
+    po = [g for g in games if g['y'] == y and g['t'] == 'po']
+    if not any(g['w'] == 4 for g in po):
+        eq(f'no finish while live {y}', [s['fin'] for s in ss], [None] * len(ss)); continue
+    last_round = {}
+    for g in po:
+        for o in (g['wo'], g['lo']): last_round[o] = max(last_round.get(o, 0), g['w'])
+    f = [g for g in po if g['w'] == 4][0]
+    band = lambda o: 6 if o == f['wo'] else 5 if o == f['lo'] else last_round.get(o, 0)
+    want = {s['o']: i for i, s in enumerate(sorted(ss, key=lambda s: (-band(s['o']), s['seed'])), 1)}
+    for s in ss: eq(f'finish rule {y} {s["o"]}', s['fin'], want[s['o']])
+
+# seeding rule: win% (ties half), then points for; 2016 breaks ties by head-to-head among the tied teams first
+for y in years:
+    ss = [s for s in seasons if s['y'] == y]
+    wp = lambda s: (s['W'] + s['T'] / 2) / (s['W'] + s['L'] + s['T'])
+    def h2h(s):
+        if y != 2016: return 0
+        grp = {x['o'] for x in ss if abs(wp(x) - wp(s)) < 1e-12}
+        gs = [g for g in games if g['y'] == y and g['t'] == 'reg' and g['wo'] in grp and g['lo'] in grp and s['o'] in (g['wo'], g['lo'])]
+        return sum(1 if g['wo'] == s['o'] and g['ws'] > g['ls'] else .5 if g['ws'] == g['ls'] else 0 for g in gs) / len(gs) if gs else .5
+    order = sorted(ss, key=lambda s: (-wp(s), -h2h(s), -s['PF']))
+    eq(f'seed rule {y}', [s['o'] for s in sorted(ss, key=lambda s: s['seed'])], [s['o'] for s in order])
+    # the 10-team bracket (2014 on): wild cards 7v10 and 8v9, then 1 v 8/9 winner, 2 v 7/10 winner, 3v6, 4v5
+    po = [g for g in games if g['y'] == y and g['t'] == 'po']
+    if y >= 2014 and y != 2017 and po:   # 2017's pairings fit no record-based seeding; left as logged
+        sd = {s['o']: s['seed'] for s in ss}
+        pr = lambda w: sorted(tuple(sorted((sd[g['wo']], sd[g['lo']]))) for g in po if g['w'] == w)
+        ww = {tuple(sorted((sd[g['wo']], sd[g['lo']]))): sd[g['wo']] for g in po if g['w'] == 1}
+        eq(f'bracket wc {y}', pr(1), [(7, 10), (8, 9)])
+        eq(f'bracket qf {y}', pr(2), sorted([tuple(sorted((1, ww.get((8, 9), 0)))), tuple(sorted((2, ww.get((7, 10), 0)))), (3, 6), (4, 5)]))
 
 # head to head
 h = collections.defaultdict(lambda: [0, 0, 0, 0]); hc = collections.defaultdict(lambda: [0, 0, 0])

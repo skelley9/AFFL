@@ -1,4 +1,4 @@
-"""Validate the 2026 transcription five ways, then merge it into clean.json.
+"""Validate the 2026 transcription six ways, then merge it into clean.json.
 Usage: add2026.py <schedules.py dir> <clean.json in> <clean.json out>"""
 import sys, json, importlib.util, collections
 spec = importlib.util.spec_from_file_location('s', sys.argv[1] + '/schedules.py'); S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
@@ -29,6 +29,10 @@ for t, s in S.STREAKS.items():
         if x[3] == last: n += 1
         else: break
     if f'{last}{n}' != s: err.append((t, 'streak', f'{last}{n}', s))
+# 6. clinch markers agree with the seeds (10-team playoff, top 6 get byes)
+for t, (W, L, T, PF, PA, seed) in S.STANDINGS.items():
+    want = 'z' if seed <= 6 else 'x' if seed <= 10 else 'e'
+    if S.CLINCH[t] != want: err.append((t, 'clinch', S.CLINCH[t], 'seed', seed))
 print('2026 checks:', 'PASS' if not err else err)
 if err: sys.exit(1)
 
@@ -44,6 +48,7 @@ for t, g in S.SCHED.items():
         sa, sb = max(pf, pa), min(pf, pa)
         C['games'].append({'y': 2026, 't': 'reg', 'w': wk, 'wo': S.TEAMS[a][0], 'wt': S.TEAMS[a][1], 'ws': float(sa), 'lo': S.TEAMS[b][0], 'lt': S.TEAMS[b][1], 'ls': float(sb), 'tie': sa == sb})
 for t, (W, L, T, PF, PA, seed) in S.STANDINGS.items():
-    C['seasons'].append({'y': 2026, 'o': S.TEAMS[t][0], 'seed': seed, 'fin': None, 'team': S.TEAMS[t][1], 'W': W, 'L': L, 'T': T, 'PF': float(PF), 'PA': float(PA), 'moves': None, 'n': 12})
+    C['seasons'].append({'y': 2026, 'o': S.TEAMS[t][0], 'seed': seed, 'fin': None, 'team': S.TEAMS[t][1], 'W': W, 'L': L, 'T': T, 'PF': float(PF), 'PA': float(PA), 'moves': None, 'n': 12,
+                         'clinch': {'z': 'bye', 'x': 'po', 'e': 'out'}[S.CLINCH[t]]})
 print('games', sum(g['y'] == 2026 for g in C['games']), 'seasons', sum(s['y'] == 2026 for s in C['seasons']))
 json.dump(C, open(sys.argv[3], 'w'))

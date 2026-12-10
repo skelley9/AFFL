@@ -105,4 +105,32 @@ for s in seasons:
 print('games', len(games), 'byes', len(byes), 'seasons', len(seasons), 'mismatches', bad)
 print(collections.Counter(g['t'] for g in games), 'ties', sum(g['tie'] for g in games))
 
+# ---- seed rulings (commissioner): ties count half a win; tied records go by points for, except 2016,
+# which used head-to-head among the tied teams first (the 2016 playoff pairings only fit those seeds)
+SEED_FIX = {
+    # 2025: Skell's 8-4-1 (.654) beats Bahia's 8-5 (.615); the per-year tab and the bracket (Skell vs 6th, Bahia vs 5th) agree
+    (2025, 'Seamus Kelley'): 3, (2025, 'Bernardo Costa'): 4,
+    # 2016 6-6 group: Matt 0-3 vs the others; Joey, Nevin, Swaggy 2-1, then points for
+    (2016, 'Joseph Walsh'): 5, (2016, 'Nevin Kelley'): 6, (2016, 'Jackson Kelley'): 7, (2016, 'Matthew Hennessey'): 8,
+    # 2016 4-8 group: DQ 3-0 vs the others, PJ beat Chris
+    (2016, 'Danny Quinn'): 10, (2016, 'PJ Hennessey'): 11, (2016, 'Chris Martin'): 12,
+}
+for x in seasons:
+    k = (x['y'], x['o'])
+    if k in SEED_FIX and SEED_FIX[k] != x['seed']:
+        print('seed ruling', x['y'], x['o'], x['seed'], '->', SEED_FIX[k]); x['seed'] = SEED_FIX[k]
+for y in sorted({x['y'] for x in seasons}):
+    assert sorted(x['seed'] for x in seasons if x['y'] == y) == list(range(1, sum(x['y'] == y for x in seasons) + 1)), ('seeds', y)
+
+# ---- final standings ruling: elimination round, then seed (consolation games never change a finish)
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+from finish import finishes
+nchg = 0
+for y in sorted({x['y'] for x in seasons}):
+    f = finishes(games, seasons, y)
+    for x in seasons:
+        if x['y'] == y and f[x['o']] != x['fin']:
+            print('finish ruling', y, x['o'], x['fin'], '->', f[x['o']]); x['fin'] = f[x['o']]; nchg += 1
+print('finish changes', nchg)
+
 json.dump({'games': games, 'byes': byes, 'seasons': seasons, 'nick': NICK}, open(OUT, 'w'))

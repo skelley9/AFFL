@@ -36,3 +36,5 @@ STANDINGS = {
 }
 # streaks shown on the standings screenshot (a 5th independent check)
 STREAKS = {'BOX':'W8','HUR':'L1','BUG':'W6','T100':'L1','STC':'W1','KMG':'W2','SBH':'L2','RUD':'W1','GRU':'W1','TOR':'L6','BYE':'L1','STE':'L5'}
+# clinch markers on the standings screenshot: z clinched a bye, x clinched a playoff spot, e eliminated
+CLINCH = {'BOX':'z','HUR':'z','BUG':'z','T100':'z','STC':'z','KMG':'z','SBH':'x','RUD':'x','GRU':'x','TOR':'x','BYE':'e','STE':'e'}

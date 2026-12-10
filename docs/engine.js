@@ -22,7 +22,7 @@
       else if (bl && !aw) { g.tb = g.l; [g.w, g.wt, g.l, g.lt] = [g.l, g.lt, g.w, g.wt]; }
     });
     const seasons = raw.seasons.map(s => ({
-      y: s[0], o: s[1], seed: s[2], fin: s[3], team: s[4], W: s[5], L: s[6], T: s[7], PF: s[8], PA: s[9], moves: s[10], n: s[11],
+      y: s[0], o: s[1], seed: s[2], fin: s[3], team: s[4], W: s[5], L: s[6], T: s[7], PF: s[8], PA: s[9], moves: s[10], n: s[11], clinch: s[12] == null ? null : s[12],
     }));
     seasons.forEach(s => { s.G = s.W + s.L + s.T; s.pct = (s.W + s.T / 2) / s.G; s.ppg = s.PF / s.G; s.papg = s.PA / s.G; });
     const years = [...new Set(seasons.map(s => s.y))].sort((a, b) => a - b);
@@ -80,7 +80,8 @@
       s.ppgPlus = s.ppg - leaguePPG[s.y];
       s.done = s.fin != null;   // false while that season's playoffs are still being played
       s.champ = s.fin === 1; s.runnerUp = s.fin === 2; s.last = s.done && s.fin === s.n;
-      s.madePO = s.po.W + s.po.L + s.po.T > 0;
+      // a playoff trip counts once the berth is clinched, before any playoff game is played
+      s.madePO = s.po.W + s.po.L + s.po.T > 0 || s.clinch === 'bye' || s.clinch === 'po';
     });
 
     // ----- champions + finals

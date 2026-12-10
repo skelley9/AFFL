@@ -18,7 +18,7 @@ The AFFL is a 12-team fantasy football league that started in 2010. This repo ho
 ## Rebuild and verify (run all of it after any data or engine change)
 ```
 python3 scripts/clean.py data/source/affl_record_book.xlsx data/clean_thru2025.json   # only if the workbook changes
-python3 scripts/add2026.py data/2026 data/clean_thru2025.json data/clean.json         # validates 2026 five ways, then merges
+python3 scripts/add2026.py data/2026 data/clean_thru2025.json data/clean.json         # validates 2026 six ways, then merges
 python3 scripts/compact.py data/clean.json docs/data.json
 python3 scripts/steeze_build.py data/source/steezepot.xlsx docs/data.json docs/steeze.json
 node audit/dump.js $PWD/docs/engine.js $PWD/docs/data.json $PWD/docs/steeze.json > /tmp/js.json
@@ -31,7 +31,9 @@ The audit must end with `0 failures` and `All Time Totals sheet differences: 0`.
 - 2011 Week 11, Finn vs Skell, is a 94–94 tie. The workbook logs 95–94, but both season lines say tie.
 - 2013 quarterfinal, RKelly vs Declan, ended 64–64. RKelly advanced on a tiebreaker, and it counts as a playoff W for RKelly (`g.tb`).
 - The 6-point games are real. Matt's 2023 quarterfinal 6 gets an asterisk for tanking (`g.tank`).
-- Seeds that are tied go by points for.
+- Seeds go by win% (a tie counts half a win). Tied records go by points for, except 2016, which used head-to-head among the tied teams first (the 2016 playoff pairings only fit those seeds). 2025 seeds Skell 3rd and Bahia 4th. The overrides live in `SEED_FIX` in `scripts/clean.py`.
+- Final standings: the playoff round a team was eliminated in sets its band (champion, runner-up, semifinal losers, quarterfinal losers, wild-card losers, then teams that missed the playoffs), and seed orders teams inside a band. Consolation games never change a finish. `scripts/finish.py` derives every finish this way, and `audit/check.py` re-derives it independently. When the 2026 playoff games are added, run `finish.py` on 2026 too instead of typing finishes in.
+- A clinched playoff berth counts as a playoff trip before any playoff game is played (`clinch` on live-season lines: bye, po or out, from the standings markers z, x and e).
 - Co-managed teams count for Brandon (STEEZE enthusiasts) and DQ (The Boxer Browns).
 - A season with `fin = null` has playoffs in progress. Records and luck count it. Finishes, titles and lasts do not (`s.done`, `D.liveYear`).
 - Steezepot is kept fully separate from league stats, and Steeze teams never show manager names.
