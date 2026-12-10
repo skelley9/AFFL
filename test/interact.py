@@ -17,7 +17,7 @@ async def main():
             else: await route.abort()
         await pg.route('**/*', handle)
         await pg.goto('http://site/index.html#overview'); await pg.wait_for_timeout(400)
-        for v in ['overview','standings','managers','compare','rivalries','luck','dives','weeks','awards','records','seasons','names','quiz','games','steeze']:
+        for v in ['overview','top','standings','managers','compare','rivalries','luck','dives','weeks','awards','records','seasons','names','quiz','games','steeze']:
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250)
         # compare: every pair against Skell, then swap
         await pg.evaluate("location.hash='compare'"); await pg.wait_for_timeout(200)
@@ -65,11 +65,55 @@ async def main():
         async def scan(tag):
             for line in (await pg.evaluate("document.querySelector('.view.on').innerText")).split('\n'):
                 if BAD.search(line): errs.append(f'BADTEXT {tag}: {line.strip()[:120]}')
+        OPEN = "document.querySelectorAll('.view.on details').forEach(d => d.open = true)"
         for v in ['overview','standings','luck','records','awards','dives','weeks','names','steeze']:
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(200); await scan(v)
+        # Top 25: every list, both luck modes, every blurb opened; every chart mode; table filters
+        await pg.evaluate("location.hash='top'"); await pg.wait_for_timeout(250)
+        for l in await pg.eval_on_selector_all('#tp-lists .chip', 'els => els.map(e => e.dataset.l)'):
+            await pg.click(f'#tp-lists .chip[data-l="{l}"]'); await pg.wait_for_timeout(40)
+            modes = await pg.eval_on_selector_all('#tp-sub button', 'els => els.map(e => e.dataset.m)') or [None]
+            for m in modes:
+                if m: await pg.click(f'#tp-sub button[data-m="{m}"]'); await pg.wait_for_timeout(40)
+                n = await pg.evaluate("document.querySelectorAll('#tp-list > li').length")
+                want = 25 if l in ('best','reg','lucky','unlucky') else 10
+                if n != want: errs.append(f'TOP list {l} {m} has {n} rows, want {want}')
+                await pg.evaluate(OPEN); await scan(f'top {l} {m}')
+        for m in ['score','reg','luck']:
+            await pg.click(f'#tp-ch-mode button[data-v="{m}"]'); await pg.wait_for_timeout(60)
+            if await pg.evaluate("document.querySelectorAll('#ch-top circle').length") < 190: errs.append(f'TOP chart {m} is missing dots')
+        for r in ['champ','final','po','miss','all']:
+            await pg.select_option('#tp-res', r); await pg.wait_for_timeout(30); await scan('top table ' + r)
+        await pg.select_option('#tp-res', 'champ'); await pg.wait_for_timeout(30)
+        nchamp = await pg.evaluate("document.querySelectorAll('#tp-table tbody tr').length")
+        if nchamp != 16: errs.append(f'TOP table champions filter shows {nchamp} rows')
+        await pg.select_option('#tp-res', 'all')
+        for k in await pg.eval_on_selector_all('#tp-table th.sortable', 'els => els.map(e => e.dataset.k)'):
+            await pg.click(f'#tp-table th[data-k="{k}"]'); await pg.wait_for_timeout(20)
+        await scan('top sorted')
+        # tapping a chart dot opens that season
+        await pg.click('#tp-ch-mode button[data-v="score"]'); await pg.wait_for_timeout(60)
+        await pg.evaluate("document.querySelector('#ch-top circle').dispatchEvent(new MouseEvent('click', {bubbles: true}))"); await pg.wait_for_timeout(250)
+        if await pg.evaluate("location.hash") != '#seasons': errs.append('TOP chart dot did not open a season')
+        # jump box: type, arrow, enter
+        await pg.click('#jump'); await pg.keyboard.type('finn'); await pg.wait_for_timeout(60)
+        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(250)
+        if await pg.evaluate("location.hash") != '#managers' or 'Finn' not in await pg.evaluate("document.querySelector('#mg-body h2').textContent"): errs.append('JUMP to Finn failed')
+        await pg.keyboard.press('/'); await pg.keyboard.type('2013'); await pg.wait_for_timeout(60); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(250)
+        if 'Matt' not in await pg.evaluate("document.querySelector('#yr-body').innerText.slice(0, 400)"): errs.append('JUMP to 2013 failed')
+        await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(150)
+        if not (await pg.evaluate("document.querySelector('#yr-body h2').textContent")).startswith('2014'): errs.append('ArrowRight did not step to 2014')
+        await pg.click('.yr-nav button[aria-label="Previous season"]'); await pg.wait_for_timeout(150)
+        if not (await pg.evaluate("document.querySelector('#yr-body h2').textContent")).startswith('2013'): errs.append('Previous-season button failed')
+        # Elo chips
+        await pg.evaluate("location.hash='dives'"); await pg.wait_for_timeout(250)
+        for o in await pg.eval_on_selector_all('#elo-chips .chip[aria-pressed=false]', 'els => els.slice(0, 5).map(e => e.dataset.o)'):
+            await pg.click(f'#elo-chips .chip[data-o="{o}"]'); await pg.wait_for_timeout(30)
+        if await pg.evaluate("document.querySelectorAll('#elo-chips .chip[aria-pressed=true]').length") != 4: errs.append('ELO chips should cap at four')
+        await scan('dives elo')
         await pg.evaluate("location.hash='seasons'"); await pg.wait_for_timeout(200)
         for y in await pg.eval_on_selector_all('#yr-chips .chip', 'els => els.map(e => e.dataset.y)'):
-            await pg.click(f'#yr-chips .chip[data-y="{y}"]'); await pg.wait_for_timeout(40); await scan('season ' + y)
+            await pg.click(f'#yr-chips .chip[data-y="{y}"]'); await pg.wait_for_timeout(40); await pg.evaluate(OPEN); await scan('season ' + y)
         await pg.evaluate("location.hash='managers'"); await pg.wait_for_timeout(200)
         for v in await pg.eval_on_selector_all('#mg-sel option', 'els => els.map(e => e.value)'):
             await pg.select_option('#mg-sel', v); await pg.wait_for_timeout(30); await scan('manager ' + v)
@@ -78,8 +122,8 @@ async def main():
             await pg.evaluate("document.querySelector('.qz-opt') && document.querySelector('.qz-opt').click()"); await scan('quiz')
             await pg.evaluate("(document.getElementById('qz-next') || document.getElementById('qz-new')).click()")
         await pg.set_viewport_size({'width': 390, 'height': 844})
-        for v in ['overview','standings','seasons','dives','steeze','managers','records']:
-            await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250)
+        for v in ['overview','top','standings','seasons','dives','steeze','managers','records']:
+            await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250); await pg.evaluate(OPEN)
             if v == 'seasons':
                 ys = await pg.eval_on_selector_all('#yr-chips .chip', 'els => els.map(e => e.dataset.y)')
             else: ys = [None]

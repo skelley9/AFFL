@@ -4,7 +4,7 @@ The AFFL is a 12-team fantasy football league that started in 2010. This repo ho
 
 ## Layout
 - `docs/` is the site. It has no build step: plain HTML and JS, with d3 v7.9.0 loaded from cdnjs and Barlow fonts from Google Fonts.
-  - `index.html` holds the whole UI. The tabs are Overview, All-Time, Managers, Compare, Rivalries, Luck, Deep Dives, By Week, Awards, Records, Seasons, Team Names, Quiz, Game Finder and Steezepot. Routing uses the URL hash.
+  - `index.html` holds the whole UI. The tabs are Overview, Top 25, All-Time, Managers, Compare, Rivalries, Luck, Deep Dives, By Week, Awards, Records, Seasons, Team Names, Quiz, Game Finder and Steezepot. Routing uses the URL hash.
   - `engine.js` does every stat. `AFFL.build(raw)` and `AFFL.buildSteeze(raw)` work in the browser and in node.
   - `data.json` is the league data in compact form.
     - games: `[y, type (0 reg / 1 po / 2 cons), wk, winnerIdx, winnerTeam, winnerScore, loserIdx, loserTeam, loserScore]`
@@ -47,3 +47,9 @@ The audit must end with `0 failures` and `All Time Totals sheet differences: 0`.
 - Add, never remove. Keep every existing stat, tab and detail unless asked.
 - Accuracy is the top priority. Every new stat gets an independent check in `audit/check.py`.
 - Avoid em dashes in UI copy.
+
+## Season rankings and Elo (Top 25 tab, engine `rankings` and `elo`)
+- Season Score (completed seasons, 0 to 100): percentiles among completed seasons, weighted all-play 22%, pts/game vs league avg 18%, win% 15%, point diff per game vs avg 5%, Weeks 7+ win% 5%, playoff result 28% (champ 1, runner-up .75, semis .55, quarters .35, wild card .15, missed 0), playoff pts/game vs avg 7%. Regular-season score covers every season, live included.
+- Playoff luck per game = result (W 1, T .5, L 0) minus the share of that year's regular-season scores the team's score beat (ties half). Lucky wins / unlucky losses are judged against the week's median score.
+- Elo: regular season and playoffs in order, consolation excluded, K 24, each season starts 75% of the way from 1500 to the old rating. A tiebreak playoff win counts as a win.
+- All of it is re-derived independently in `audit/check.py`. Change the weights in both places.

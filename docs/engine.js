@@ -321,9 +321,89 @@
         .sort((a, b) => (b.W + b.T / 2) - (a.W + a.T / 2) || b.W - a.W);
     }
 
+    // ===== season-by-season metrics for the rankings =====
+    // weekly median score (regular season), for lucky wins and unlucky losses
+    weeks.forEach(list => { const v = list.map(r => r.pf).sort((a, b) => a - b), n = v.length; const med = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; list.forEach(r => { r.wkMed = med; }); });
+    // every regular-season score of a year: a playoff score is judged by the share of these it beats (ties half)
+    const regScores = {}; years.forEach(y => { regScores[y] = regRows.filter(r => r.y === y).map(r => r.pf); });
+    const beatShare = (y, v) => { const a = regScores[y]; let w = 0; a.forEach(x => { if (v > x) w++; else if (v === x) w += .5; }); return w / a.length; };
+    const resVal = r => r.res === 'W' ? 1 : r.res === 'T' ? .5 : 0;
+    seasons.forEach(s => {
+      const rs = regRows.filter(r => r.y === s.y && r.o === s.o).sort((a, b) => a.wk - b.wk);
+      s.early = recOf(rs.filter(r => r.wk <= 6)); s.late = recOf(rs.filter(r => r.wk >= 7));
+      s.luckyWins = rs.filter(r => r.res === 'W' && r.pf < r.wkMed);
+      s.unluckyLosses = rs.filter(r => r.res === 'L' && r.pf > r.wkMed);
+      s.bestWeek = rs.slice().sort((a, b) => b.pf - a.pf || a.wk - b.wk)[0];
+      s.poGames = rows.filter(r => r.y === s.y && r.o === s.o && r.type === 'po').sort((a, b) => a.wk - b.wk).map(r => ({ r, pwin: beatShare(s.y, r.pf) }));
+      s.poLuck = s.poGames.reduce((a, p) => a + resVal(p.r) - p.pwin, 0);
+      s.luckAll = s.luck + s.poLuck;
+      const last = s.poGames[s.poGames.length - 1];
+      // playoff band: 5 champion, 4 lost the final, 3 semifinal, 2 quarterfinal, 1 wild card, 0 missed
+      s.band = !s.done ? null : !last ? 0 : last.r.wk === 4 ? (last.r.res === 'W' ? 5 : 4) : last.r.wk;
+      s.exit = last && !(last.r.wk === 4 && last.r.res === 'W') && s.done ? last.r : null;
+      s.ppgRatio = s.ppg / leaguePPG[s.y];
+      s.diffRel = (s.PF - s.PA) / s.G / leaguePPG[s.y];
+      s.poPpgRatio = s.poGames.length ? s.poGames.reduce((a, p) => a + p.r.pf, 0) / s.poGames.length / leaguePPG[s.y] : null;
+    });
+    // percentile of v among vals (0 worst, 1 best; ties share the midpoint)
+    const pctile = (vals, v) => { let lo = 0, eq = 0; vals.forEach(x => { if (x < v) lo++; else if (x === v) eq++; }); return vals.length > 1 ? (lo + (eq - 1) / 2) / (vals.length - 1) : .5; };
+    const BAND_PTS = [0, .15, .35, .55, .75, 1];
+    const SCORE_W = { ap: .22, ppg: .18, pct: .15, diff: .05, late: .05, result: .28, poPpg: .07 };
+    const REG_W = { ap: .30, ppg: .25, pct: .30, diff: .08, late: .07 };
+    const doneS = seasons.filter(s => s.done);
+    const col = (ss, f) => ss.map(f);
+    const pools = { ap: col(doneS, s => s.apPct), ppg: col(doneS, s => s.ppgRatio), pct: col(doneS, s => s.pct), diff: col(doneS, s => s.diffRel), late: col(doneS, s => s.late.pct), poPpg: col(doneS.filter(s => s.poPpgRatio != null), s => s.poPpgRatio) };
+    const poolsAll = { ap: col(seasons, s => s.apPct), ppg: col(seasons, s => s.ppgRatio), pct: col(seasons, s => s.pct), diff: col(seasons, s => s.diffRel), late: col(seasons, s => s.late.pct) };
+    seasons.forEach(s => {
+      // regular-season score: every season, live one included
+      const rp = { ap: pctile(poolsAll.ap, s.apPct), ppg: pctile(poolsAll.ppg, s.ppgRatio), pct: pctile(poolsAll.pct, s.pct), diff: pctile(poolsAll.diff, s.diffRel), late: pctile(poolsAll.late, s.late.pct) };
+      s.regScore = 100 * Object.keys(REG_W).reduce((a, k) => a + REG_W[k] * rp[k], 0);
+      if (!s.done) { s.score = null; s.parts = null; return; }
+      const p = { ap: pctile(pools.ap, s.apPct), ppg: pctile(pools.ppg, s.ppgRatio), pct: pctile(pools.pct, s.pct), diff: pctile(pools.diff, s.diffRel), late: pctile(pools.late, s.late.pct),
+        result: BAND_PTS[s.band], poPpg: s.poPpgRatio == null ? 0 : pctile(pools.poPpg, s.poPpgRatio) };
+      s.parts = p;
+      s.score = 100 * Object.keys(SCORE_W).reduce((a, k) => a + SCORE_W[k] * p[k], 0);
+    });
+    const desc = f => (a, b) => f(b) - f(a) || a.y - b.y || a.o - b.o, asc = f => (a, b) => f(a) - f(b) || a.y - b.y || a.o - b.o;
+    const rankings = {
+      best: doneS.slice().sort(desc(s => s.score)).slice(0, 25),
+      bestReg: seasons.slice().sort(desc(s => s.regScore)).slice(0, 25),
+      luckyReg: seasons.slice().sort(desc(s => s.luck)).slice(0, 25),
+      unluckyReg: seasons.slice().sort(asc(s => s.luck)).slice(0, 25),
+      luckyAll: doneS.slice().sort(desc(s => s.luckAll)).slice(0, 25),
+      unluckyAll: doneS.slice().sort(asc(s => s.luckAll)).slice(0, 25),
+      bestChamps: doneS.filter(s => s.champ).sort(desc(s => s.score)).slice(0, 10),
+      bestNonChamps: doneS.filter(s => !s.champ).sort(desc(s => s.score)).slice(0, 10),
+      luckyRuns: doneS.filter(s => s.poGames.length).sort(desc(s => s.poLuck)).slice(0, 10),
+      unluckyExits: doneS.filter(s => s.exit).sort(asc(s => s.poLuck)).slice(0, 10),
+      SCORE_W, REG_W, BAND_PTS,
+    };
+    career.forEach(c => { c.poLuck = c.seasons.reduce((a, s) => a + s.poLuck, 0); const sc = c.seasons.filter(s => s.done); c.avgScore = sc.length ? sc.reduce((a, s) => a + s.score, 0) / sc.length : null; c.bestScore = sc.length ? Math.max(...sc.map(s => s.score)) : null; });
+
+    // ===== Elo power ratings: every regular-season and playoff game in order; K 24; each new season starts a quarter of the way back to 1500 =====
+    const ELO_K = 24, ELO_KEEP = .75;
+    const eloOrd = g => g.type === 'reg' ? g.wk : 20 + g.wk;
+    const eloGames = games.filter(g => g.type !== 'cons').sort((a, b) => a.y - b.y || eloOrd(a) - eloOrd(b) || a.i - b.i);
+    const rating = owners.map(() => 1500), eloHist = owners.map(() => []);
+    let eloYear = null;
+    eloGames.forEach(g => {
+      if (g.y !== eloYear) { eloYear = g.y; rating.forEach((r, i) => { rating[i] = 1500 + ELO_KEEP * (r - 1500); }); }
+      const ra = rating[g.w], rb = rating[g.l];
+      const ea = 1 / (1 + Math.pow(10, (rb - ra) / 400));
+      const sa = g.tie && g.tb == null ? .5 : 1;
+      rating[g.w] = ra + ELO_K * (sa - ea); rating[g.l] = rb + ELO_K * ((1 - sa) - (1 - ea));
+      eloHist[g.w].push({ g, y: g.y, r: rating[g.w], d: rating[g.w] - ra }); eloHist[g.l].push({ g, y: g.y, r: rating[g.l], d: rating[g.l] - rb });
+    });
+    const elo = owners.map(o => {
+      const h = eloHist[o.id]; const pk = h.reduce((a, x) => x.r > a.r ? x : a, h[0]), lw = h.reduce((a, x) => x.r < a.r ? x : a, h[0]);
+      const ends = years.map(y => { const e = h.filter(x => x.y === y); return e.length ? { y, r: e[e.length - 1].r } : null; }).filter(Boolean);
+      return { o: o.id, hist: h, current: h[h.length - 1].r, peak: pk, low: lw, ends };
+    });
+    career.forEach(c => { const e = elo[c.o]; c.elo = e.current; c.eloPeak = e.peak.r; });
+
     return { owners, games, rows, seasons, years, lastYear, doneYears, liveYear, leaguePPG, champs, finals, career, h2h, records, ROUND, seasonMap,
       scheduleSwap, weeklyRanks, winByScore, volatility, closeGames, winsRace, seedOutcomes, moves, gameLog,
-      awards, weekNums, byWeekNum, halves, weekGrid, startAfter };
+      awards, weekNums, byWeekNum, halves, weekGrid, startAfter, rankings, elo, beatShare, ELO: { K: ELO_K, KEEP: ELO_KEEP } };
   }
 
   function d3range(a, b, step = 1) { const out = []; for (let x = a; x < b; x += step) out.push(x); return out; }

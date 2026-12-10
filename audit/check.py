@@ -329,6 +329,94 @@ for k, v in J['sz']['h2h'].items():
         if a in ts and b in ts: W += ts[a] > ts[b]; L += ts[a] < ts[b]
     eq(f'sz h2h {k}', v, [W, L, 0])
 
+
+# ---------------- season rankings (Top 25 tab) ----------------
+def recs(rs): return [sum(r['res'] == 'W' for r in rs), sum(r['res'] == 'L' for r in rs), sum(r['res'] == 'T' for r in rs)]
+def pct3(w, l, t): return (w + t / 2) / (w + l + t) if w + l + t else None
+med = {k: statistics.median([r['pf'] for r in lst]) for k, lst in week.items()}
+yscores = collections.defaultdict(list)
+for r in reg: yscores[r['y']].append(r['pf'])
+def share(y, v): return (sum(1 for x in yscores[y] if x < v) + 0.5 * sum(1 for x in yscores[y] if x == v)) / len(yscores[y])
+X = {}
+for s in seasons:
+    k = (s['y'], s['o']); rs = [r for r in reg if (r['y'], r['o']) == k]
+    G = s['W'] + s['L'] + s['T']; a = ap[k]
+    po = sorted([r for r in rows if (r['y'], r['o']) == k and r['t'] == 'po'], key=lambda r: r['w'])
+    pl = sum((1 if r['res'] == 'W' else .5 if r['res'] == 'T' else 0) - share(s['y'], r['pf']) for r in po)
+    if s['fin'] is None: band = None
+    elif not po: band = 0
+    elif po[-1]['w'] == 4: band = 5 if po[-1]['res'] == 'W' else 4
+    else: band = po[-1]['w']
+    X[k] = dict(s=s, ap=(a[0] + a[2] / 2) / (a[0] + a[1] + a[2]), ppg=s['PF'] / G / lppg[s['y']], pct=(s['W'] + s['T'] / 2) / G,
+                diff=(s['PF'] - s['PA']) / G / lppg[s['y']], late=pct3(*recs([r for r in rs if r['w'] >= 7])),
+                early3=recs([r for r in rs if r['w'] <= 6]), late3=recs([r for r in rs if r['w'] >= 7]),
+                lw=sum(1 for r in rs if r['res'] == 'W' and r['pf'] < med[(r['y'], r['w'])]),
+                ul=sum(1 for r in rs if r['res'] == 'L' and r['pf'] > med[(r['y'], r['w'])]),
+                pl=pl, la=luck[k] + pl, band=band, done=s['fin'] is not None, champ=s['fin'] == 1, exit=bool(po) and band not in (None, 5),
+                poppg=(sum(r['pf'] for r in po) / len(po) / lppg[s['y']]) if po else None, npo=len(po))
+def prank(vals, v):   # 0..1, ties share the middle
+    below = sum(1 for x in vals if x < v); same = sum(1 for x in vals if x == v)
+    return (below + (same - 1) / 2) / (len(vals) - 1)
+dn = [k for k in X if X[k]['done']]
+for k, x in X.items():
+    allp = {m: prank([X[j][m] for j in X], x[m]) for m in ('ap', 'ppg', 'pct', 'diff', 'late')}
+    x['reg'] = 100 * (.30 * allp['ap'] + .25 * allp['ppg'] + .30 * allp['pct'] + .08 * allp['diff'] + .07 * allp['late'])
+    if not x['done']: x['score'] = None; continue
+    dp = {m: prank([X[j][m] for j in dn], x[m]) for m in ('ap', 'ppg', 'pct', 'diff', 'late')}
+    pp = prank([X[j]['poppg'] for j in dn if X[j]['poppg'] is not None], x['poppg']) if x['poppg'] is not None else 0
+    x['score'] = 100 * (.22 * dp['ap'] + .18 * dp['ppg'] + .15 * dp['pct'] + .05 * dp['diff'] + .05 * dp['late'] + .28 * [0, .15, .35, .55, .75, 1][x['band']] + .07 * pp)
+jx = {(r[0], r[1]): r for r in J['seasonX']}
+for k, x in X.items():
+    r = jx[k]
+    eq(f'score {k}', r[2], x['score']); eq(f'regScore {k}', r[3], x['reg']); eq(f'poLuck {k}', r[4], x['pl']); eq(f'luckAll {k}', r[5], x['la'])
+    eq(f'band {k}', r[6], x['band']); eq(f'early {k}', r[7], x['early3']); eq(f'late {k}', r[8], x['late3']); eq(f'luckyWins {k}', r[9], x['lw']); eq(f'unluckyLosses {k}', r[10], x['ul'])
+    # band must agree with the finish rule: champion 1, runner-up 2
+    if x['band'] == 5: eq(f'band champ {k}', x['s']['fin'], 1)
+    if x['band'] == 4: eq(f'band ru {k}', x['s']['fin'], 2)
+# ties are broken by year then owner id in the engine; compare the value sequence and membership above the cut
+def chk_list(name, keys, f, n, rev=True):
+    js = [tuple(r) for r in J['rankings'][name]]
+    want = sorted(keys, key=lambda k: -f(k) if rev else f(k))
+    eq(f'rank len {name}', len(js), min(n, len(want)))
+    eq(f'rank values {name}', [f(k) for k in js], [f(k) for k in want[:n]])
+    cut = f(want[n - 1]) if len(want) >= n else None
+    for k in want[:n]:
+        if cut is None or f(k) != cut: eq(f'rank member {name} {k}', k in js, True)
+allk = list(X)
+chk_list('best', dn, lambda k: X[k]['score'], 25)
+chk_list('bestReg', allk, lambda k: X[k]['reg'], 25)
+chk_list('luckyReg', allk, lambda k: luck[k], 25); chk_list('unluckyReg', allk, lambda k: luck[k], 25, False)
+chk_list('luckyAll', dn, lambda k: X[k]['la'], 25); chk_list('unluckyAll', dn, lambda k: X[k]['la'], 25, False)
+chk_list('bestChamps', [k for k in dn if X[k]['champ']], lambda k: X[k]['score'], 10)
+chk_list('bestNonChamps', [k for k in dn if not X[k]['champ']], lambda k: X[k]['score'], 10)
+chk_list('luckyRuns', [k for k in dn if X[k]['npo']], lambda k: X[k]['pl'], 10)
+chk_list('unluckyExits', [k for k in dn if X[k]['exit']], lambda k: X[k]['pl'], 10, False)
+eq('champ count in bestChamps pool', len([k for k in dn if X[k]['champ']]), len({s['y'] for s in done}))
+
+# Elo: regular season and playoffs in order (playoff rounds after week 14), K 24, a quarter back to 1500 each new season
+order = sorted([g for g in games if g['t'] != 'cons'], key=lambda g: (g['y'], g['w'] if g['t'] == 'reg' else 20 + g['w']))
+R = {o: 1500.0 for o in owners}; hist = collections.defaultdict(list); cur = None
+for g in order:
+    if g['y'] != cur: cur = g['y']; R = {o: 1500 + .75 * (v - 1500) for o, v in R.items()}
+    a, b = g['wo'], g['lo']
+    if g['ws'] == g['ls'] and g['t'] == 'po':   # tied playoff game: whoever advanced won it
+        if advanced(g, b) and not advanced(g, a): a, b = b, a
+        res = 1
+    else: res = .5 if g['ws'] == g['ls'] else 1
+    ea = 1 / (1 + 10 ** ((R[b] - R[a]) / 400))
+    R[a], R[b] = R[a] + 24 * (res - ea), R[b] + 24 * ((1 - res) - (1 - ea))
+    hist[a].append((g['y'], R[a])); hist[b].append((g['y'], R[b]))
+je = {r[0]: r for r in J['elo']}
+for o in owners:
+    h = hist[o]; pk = max(h, key=lambda x: x[1])
+    eq(f'elo now {o}', je[o][1], h[-1][1], 1e-3); eq(f'elo peak {o}', je[o][2], pk[1], 1e-3)
+    ends = []
+    for y in years:
+        e = [x for x in h if x[0] == y]
+        if e: ends.append([y, e[-1][1]])
+    eq(f'elo ends {o}', je[o][4], ends, 1e-3)
+eq('elo is zero-sum', sum(R.values()) - 1500 * len(R), 0, 1e-6)
+
 print(f'{checks} checks, {len(fails)} failures')
 for f in fails[:40]: print('FAIL', f)
 live = sorted({s['y'] for s in seasons if s['fin'] is None})
