@@ -4,8 +4,9 @@ The AFFL is a 12-team fantasy football league that started in 2010. This repo ho
 
 ## Layout
 - `docs/` is the site. It has no build step: plain HTML and JS, with d3 v7.9.0 loaded from cdnjs and Barlow fonts from Google Fonts.
-  - `index.html` holds the whole UI. The tabs are Overview, Top 25, All-Time, Managers, Compare, Rivalries, All-Play, Luck, Deep Dives, By Week, Awards, Records, Seasons, Team Names, Quiz, Game Finder and Steezepot. Routing uses the URL hash. An "All pages" menu groups the tabs with one-line descriptions, each tab gets an "On this page" bar built from its card headings, and the search box also finds section titles.
+  - `index.html` holds the whole UI. The tabs are Overview, Top 25, All-Time, Managers, Compare, Rivalries, All-Play, Luck, Deep Dives, By Week, Awards, Records, Seasons, Team Names, Arcade (`#quiz`, one game per route `#quiz/<game>`), Superlatives (`#comps`), Game Finder and Steezepot. Routing uses the URL hash. An "All pages" menu groups the tabs with one-line descriptions, each tab gets an "On this page" bar built from its card headings, and the search box also finds section titles.
   - `engine.js` does every stat. `AFFL.build(raw)` and `AFFL.buildSteeze(raw)` work in the browser and in node.
+  - `games.js` (`AFFLGames.make(D)`) builds every Arcade puzzle from a seed (the local date for the daily games), so the browser and the audit generate the same puzzles.
   - `data.json` is the league data in compact form.
     - games: `[y, type (0 reg / 1 po / 2 cons), wk, winnerIdx, winnerTeam, winnerScore, loserIdx, loserTeam, loserScore]`
     - seasons: `[y, o, seed, fin, team, W, L, T, PF, PA, moves, n]`
@@ -49,7 +50,8 @@ The audit must end with `0 failures` and `All Time Totals sheet differences: 0`.
 - Avoid em dashes in UI copy.
 
 ## Season rankings and Elo (Top 25 tab, engine `rankings` and `elo`)
-- Season Score (completed seasons, 0 to 100): percentiles among completed seasons, weighted all-play 22%, pts/game vs league avg 18%, win% 15%, point diff per game vs avg 5%, Weeks 7+ win% 5%, playoff result 28% (champ 1, runner-up .75, semis .55, quarters .35, wild card .15, missed 0), playoff pts/game vs avg 7%. Regular-season score covers every season, live included.
+- Season Score (completed seasons, 0 to 100): percentiles among completed seasons, weighted all-play 18%, pts/game vs league avg 14%, win% 12%, point diff per game vs avg 4%, Weeks 7+ win% 4%, playoff result 40% (champ 1, runner-up .55, semis .4, quarters .25, wild card .1, missed 0), playoff pts/game vs avg 8%. A title is weighted so every title season ranks in the top 20 of all seasons; the commissioner asked that titles never be underrated. Regular-season score covers every season, live included.
+- Legacy (career, completed seasons only): playoff result points per season (title 18, runner-up 6, semis 3.5, quarters 2, wild card 1, missed 0), +1.5 per #1 seed, +1.5 per points-for crown, plus 8 × (season all-play % minus .5).
 - Title Score (champions only, percentiles among champions): all-play 18%, pts/game vs avg 14%, win% 10%, point diff 5%, Weeks 7+ 5%, playoff pts/game vs avg 16%, playoff margin per game vs avg 16%, low playoff luck per game 10%, seed 6%. Shown as "Every title, ranked".
 - Playoff luck per game = result (W 1, T .5, L 0) minus the share of that year's regular-season scores the team's score beat (ties half). Lucky wins / unlucky losses are judged against the week's median score.
 - Elo: regular season and playoffs in order, consolation excluded, K 24, each season starts 75% of the way from 1500 to the old rating. A tiebreak playoff win counts as a win.
@@ -63,3 +65,13 @@ The audit must end with `0 failures` and `All Time Totals sheet differences: 0`.
 - FFPI: each regular-season and playoff score is era-adjusted to pf × allRegAvg / leaguePPG[y], rounded to 1e-6. Its percentile is the share of every other score in the pool that it beats, ties half. There are two pools: regular season only (`ff`) and regular season plus playoffs (`ffAll`); consolation is excluded.
 - Season FFPI = 100 × mean regular-season `ff` (`s.ffpi`), with `s.ffpiAll` over regular season plus playoffs. Career FFPI (`c.ffpi`, `c.ffpiAll`, `c.ffpiPO`) is the same mean over every career score. `c.ffRec` is the all-time all-play record: every regular-season score against every other regular-season score in league history.
 - All of it is re-derived independently in `audit/check.py`.
+
+## Arcade (Quiz tab, `docs/games.js`)
+- Daily games (one puzzle per local date, saved in localStorage `affl-arcade`): Daily Timeline, Deep Dive and League Grid. Practice games: Season Fingerprint, Time Machine (window question), Who Am I, Higher or Lower and the classic quiz.
+- Timeline: 9 cards, at least 45 days apart, at least 2 NFL and 4 league cards. League week N is NFL week N; a playoff round r is NFL week (regular-season weeks + r). NFL Week 1 is the Sunday after Labor Day. The `NFL` event list is hand-checked: add new events with exact dates only. Card text never names a year.
+- Deep Dive: 7 prompts with typed answers; an answer's depth is 300 + 700 x (its rarity rank) / (answers - 1), 1000 if it is the only answer.
+- Grid: 3 x 3 criteria, every cell needs an answer and a full matching of distinct managers must exist.
+- Every generator is re-derived in `audit/check.py` (events, dates, timelines, Deep Dive answers and depths, windows, fingerprints, grids).
+
+## Superlatives and NFL comps (`#comps`, engine `superlatives`)
+- 22 data-driven categories, each held by the #1 manager in its pool (ties all hold it). The audit re-derives every holder and requires every manager to hold at least one. Results after the 2026 playoffs may move a holder: check the blurbs and comps in `index.html` (SUP_TXT, COMPS) still read true.

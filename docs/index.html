@@ -363,6 +363,106 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
 .toc button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: .8rem; color: var(--ink-2); font-weight: 600; }
 .toc button:hover { border-color: var(--accent); color: var(--ink); }
 .card, .insights { scroll-margin-top: 64px; }
+/* arcade */
+[hidden] { display: none !important; }
+.lg th { white-space: normal; overflow-wrap: anywhere; }
+.arc-hub { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.arc-card { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; color: var(--ink); font: inherit; min-height: 130px; }
+.arc-card:hover { border-color: var(--accent); }
+.arc-name { font-family: var(--display); font-weight: 700; font-size: 1.4rem; text-transform: uppercase; letter-spacing: .03em; }
+.arc-d { color: var(--ink-2); font-size: .92rem; }
+.arc-s { margin-top: auto; font-size: .85rem; color: var(--accent-ink); }
+.arc-play { max-width: 760px; }
+.arc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.arc-top b { font-family: var(--display); font-size: 1.2rem; text-transform: uppercase; letter-spacing: .04em; }
+.arc-sub { margin: 0 0 6px; font-size: .85rem; }
+.arc-how { color: var(--ink-2); margin: 0 0 12px; }
+.arc-end { display: grid; gap: 8px; justify-items: start; padding: 4px 0 16px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.arc-end > b { font-family: var(--display); font-size: 3rem; line-height: 1; }
+.arc-end p { margin: 0; }
+.arc-end-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.arc-grid-emoji { font-size: 1.4rem; letter-spacing: 2px; line-height: 1.3; }
+.tl-now { position: sticky; top: 52px; z-index: 5; background: var(--surface); border: 2px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.12); display: grid; gap: 4px; }
+.tl-now .dim { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; }
+.tl-text { font-weight: 600; }
+.tl-line { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tl-slot button { width: 100%; min-height: 40px; border: 1.5px dashed var(--line); background: transparent; border-radius: 8px; color: var(--muted); font-weight: 600; cursor: pointer; font-size: .85rem; }
+.tl-slot button:hover, .tl-slot button:focus-visible { border-color: var(--accent); color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.tl-card { border: 1px solid var(--line); border-left: 5px solid var(--muted); border-radius: 8px; padding: 9px 12px; background: var(--bg); display: grid; gap: 2px; position: relative; }
+.tl-card.ok { border-left-color: var(--accent); }
+.tl-card.bad { border-left-color: var(--neg); }
+.tl-card.flash { animation: tlflash 1.2s ease-out; }
+@keyframes tlflash { from { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 40%, transparent); } to { box-shadow: none; } }
+.tl-when { font-family: var(--display); font-weight: 700; font-size: 1rem; letter-spacing: .03em; }
+.tl-mark { font-size: .75rem; color: var(--muted); }
+.tl-card.bad .tl-mark { color: var(--neg); font-weight: 700; }
+.tl-card.ok .tl-mark { color: var(--accent-ink); font-weight: 700; }
+.tl-src { justify-self: start; font-size: .68rem; font-weight: 800; letter-spacing: .08em; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 15%, var(--surface)); color: var(--accent-ink); }
+.tl-src.nfl { background: color-mix(in srgb, var(--gold) 18%, var(--surface)); color: var(--gold); }
+.dd-wrap { display: grid; grid-template-columns: 22px 1fr; gap: 14px; }
+.dd-meter { border-radius: 11px; background: linear-gradient(#bfe3ff, #2a78d6 40%, #0b1f44 75%, #000 100%); position: relative; overflow: hidden; min-height: 220px; }
+.dd-fill { position: absolute; left: 0; right: 0; top: 0; background: rgba(255,255,255,.55); border-bottom: 3px solid #fff; transition: height .6s; }
+.dd-q { font-family: var(--display); font-weight: 700; font-size: 1.5rem; line-height: 1.15; margin-bottom: 10px; }
+.dd-time { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+.dd-time i { display: block; height: 100%; width: 100%; background: var(--accent); transition: width .1s linear; }
+#dd-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#dd-in { flex: 1 1 180px; min-width: 0; font-size: 1.05rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.dd-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 8px; }
+.dd-verdict { font-weight: 700; font-size: 1.1rem; margin: 6px 0; }
+.dd-board { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.dd-ans { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: .85rem; background: var(--bg); }
+.dd-ans.mine { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+.dd-recap { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.lg-wrap { overflow-x: auto; }
+.lg { border-collapse: separate; border-spacing: 6px; width: 100%; table-layout: fixed; min-width: 300px; }
+.lg th { font-size: .78rem; font-weight: 700; color: var(--ink-2); text-transform: none; letter-spacing: 0; line-height: 1.2; vertical-align: bottom; padding: 2px; }
+.lg tbody th { text-align: right; vertical-align: middle; }
+.lg td { padding: 0; }
+.lg-cell { width: 100%; aspect-ratio: 1; border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; display: grid; place-items: center; align-content: center; gap: 2px; color: var(--ink); font: inherit; padding: 4px; }
+.lg-cell span { font-size: 1.6rem; color: var(--muted); }
+.lg-cell b { font-size: .95rem; }
+.lg-cell small { font-size: .7rem; color: var(--muted); }
+.lg-cell.ok { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.lg-cell.bad { border-color: var(--neg); background: color-mix(in srgb, var(--neg) 12%, var(--surface)); }
+.lg-ans p { margin: 4px 0; font-size: .9rem; }
+.sheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+.sheet[hidden] { display: none; }
+.sheet-in { background: var(--surface); width: min(560px, 100%); border-radius: 14px 14px 0 0; padding: 16px; max-height: 75vh; overflow-y: auto; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.sheet-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.sheet-list .chip { padding: 10px 8px; font-size: .95rem; }
+.sheet-list .chip:disabled { opacity: .35; text-decoration: line-through; }
+.fp { display: block; max-width: 640px; }
+.fp-grid { stroke: var(--line); }
+.fp-ax { font-size: 11px; fill: var(--muted); }
+.fp-line { fill: none; stroke: var(--ink); stroke-width: 2.2; }
+.fp-avg { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 4 4; }
+circle.fp-dot.W { fill: var(--accent); } circle.fp-dot.L { fill: var(--surface); stroke: var(--neg); stroke-width: 2; } circle.fp-dot.T { fill: var(--muted); }
+.fp-leg { display: flex; flex-wrap: wrap; gap: 12px; font-size: .78rem; color: var(--muted); margin: 4px 0 10px; }
+.fp-leg i.fp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.fp-leg i.fp-dot.W { background: var(--accent); } .fp-leg i.fp-dot.L { border: 2px solid var(--neg); box-sizing: border-box; }
+.fp-avg-k { display: inline-block; width: 18px; border-top: 2px dashed var(--muted); margin-right: 4px; vertical-align: 3px; }
+table.mini { margin-top: 8px; } table.mini td { padding: 3px 8px; }
+.who-clues { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 6px; font-weight: 600; }
+.who-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.who-opts .chip { padding: 8px 12px; font-size: .95rem; }
+.who-opts .chip.wrong { opacity: .5; text-decoration: line-through; border-color: var(--neg); }
+.who-opts .chip.right { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, var(--surface)); color: var(--ink); }
+.hl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hl-card { border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 8px; align-content: start; background: var(--bg); }
+.hl-card b { font-family: var(--display); font-size: 2.4rem; line-height: 1; }
+.hl-card.ok { border-color: var(--accent); } .hl-card.bad { border-color: var(--neg); }
+.hl-btns { display: flex; gap: 10px; margin: 12px 0; }
+.hl-btns .btn { flex: 1; padding: 12px; font-size: 1.05rem; }
+/* superlatives */
+.sup-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.sup { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.sup p { margin: 0; }
+.sup-t { font-family: var(--display); font-weight: 700; font-size: 1.35rem; text-transform: uppercase; letter-spacing: .03em; line-height: 1.1; color: var(--accent-ink); }
+.sup-who { font-weight: 700; }
+.sup-chirp { font-style: italic; color: var(--ink-2); }
+.sup-rule { font-size: .8rem; color: var(--muted); margin-top: auto !important; padding-top: 6px; border-top: 1px dashed var(--line); }
+.comp .sup-t { color: var(--ink); }
 /* top 25 */
 .tp-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .tp-list { list-style: none; margin: 6px 0 0; padding: 0; counter-reset: tp; }
@@ -422,7 +522,8 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
     <a href="#records">Records</a>
     <a href="#seasons">Seasons</a>
     <a href="#names">Team Names</a>
-    <a href="#quiz">Quiz</a>
+    <a href="#quiz">Arcade</a>
+    <a href="#comps">Superlatives</a>
     <a href="#games">Game Finder</a>
     <a href="#steeze" class="tab-steeze">Steezepot</a>
   </div>
@@ -490,7 +591,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
       <p class="lede">Tap a column to sort. Win% counts ties as half a win. "Pts vs avg" is how many points per game a manager scored above or below the league average in the seasons he played, so it is fair across scoring eras.</p>
     </div>
     <div class="card">
-      <div class="card-head"><div><h3>Legacy rankings</h3><p class="lede">A Hall of Fame point total over every completed season: playoff results (title 10, runner-up 6, semis 3.5, quarters 2, wild card 1), #1 seeds and points titles (1.5 each), and regular-season strength (8 × all-play above .500). Tap a manager for the case.</p></div>
+      <div class="card-head"><div><h3>Legacy rankings</h3><p class="lede">A Hall of Fame point total over every completed season: playoff results (title 18, runner-up 6, semis 3.5, quarters 2, wild card 1), #1 seeds and points titles (1.5 each), and regular-season strength (8 × all-play above .500). Tap a manager for the case.</p></div>
         <div class="seg" id="lg-mode"><button aria-pressed="true" data-v="tot">Career total</button><button aria-pressed="false" data-v="per">Per season</button></div></div>
       <ol class="tp-list" id="lg-list"></ol>
       <button class="linkish more" id="lg-more" style="font-weight:600">Show everyone</button>
@@ -728,11 +829,31 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
   </section>
 
   <section class="view" id="v-quiz">
-    <div>
-      <h2>AFFL quiz</h2>
-      <p class="lede">Ten questions pulled at random from the record book. Test the group chat.</p>
+    <div id="arc-head">
+      <h2>Arcade</h2>
+      <p class="lede">League trivia games built from every score in the record book. The three daily games are the same for everyone each day, so you can compare results in the group chat. The rest you can play as often as you like. Every answer is checked against the record book by the audit.</p>
     </div>
-    <div class="card quiz" id="qz"></div>
+    <div class="arc-hub" id="arc-hub"></div>
+    <div class="card arc-play" id="arc-play" hidden></div>
+    <div class="card quiz" id="qz" hidden></div>
+    <div class="sheet" id="arc-sheet" hidden></div>
+  </section>
+
+  <section class="view" id="v-comps">
+    <div>
+      <h2>Superlatives and player comps</h2>
+      <p class="lede">Every manager who has ever played in the AFFL gets one title and one NFL comparison. All of the numbers are live from the record book.</p>
+    </div>
+    <div class="card">
+      <h3>Superlatives</h3>
+      <p class="lede">Each superlative is a stat category with a clear rule, and the title goes to whoever ranks first in league history. Nobody was handed one: every manager earned exactly one by actually leading the league in something. The rule and the runner-up are under each card, and the titles update as the record book changes.</p>
+      <div class="sup-grid" id="sup-grid"></div>
+    </div>
+    <div class="card">
+      <h3>NFL player comps</h3>
+      <p class="lede">The NFL player whose career best matches each manager's AFFL story, picked from players who mattered in fantasy during the league's run (2010 on). The football facts are about the player; the line underneath is the manager's matching record.</p>
+      <div class="sup-grid" id="comp-grid"></div>
+    </div>
   </section>
 
   <section class="view steeze" id="v-steeze">
@@ -810,6 +931,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="engine.js"></script>
+<script src="games.js"></script>
 <script>
 (function () {
 'use strict';
@@ -851,7 +973,7 @@ function divColor(p) {
 }
 
 // ---------- routing
-const VIEWS = ['overview', 'top', 'standings', 'managers', 'compare', 'rivalries', 'allplay', 'luck', 'dives', 'weeks', 'awards', 'records', 'seasons', 'names', 'quiz', 'games', 'steeze'];
+const VIEWS = ['overview', 'top', 'standings', 'managers', 'compare', 'rivalries', 'allplay', 'luck', 'dives', 'weeks', 'awards', 'records', 'seasons', 'names', 'quiz', 'comps', 'games', 'steeze'];
 const rendered = {};
 // deep links: #seasons/2018, #managers/finn, #top/allchamps
 const slug = id => NICK(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -864,6 +986,8 @@ function route() {
   if (arg && v === 'seasons' && D.years.includes(+arg)) { R.seasons.want = +arg; show = () => R.seasons.cur !== +arg && R.seasons.show(+arg); }
   if (arg && v === 'managers') { const o = D.owners.find(x => slug(x.id) === arg.toLowerCase()); if (o) { R.managers.want = o.id; show = () => R.managers.cur !== o.id && R.managers.show(o.id); } }
   if (arg && v === 'top' && TP_LISTS.some(l => l.id === arg)) { R.top.list = arg; show = () => drawTopList(); }
+  if (v === 'quiz') { R.quiz.want = arg; show = () => { if (R.quiz.cur !== (arg || null)) R.quiz.open(arg); }; }
+  if (v !== 'quiz' && R.quiz) clearInterval(R.quiz.timer);
   VIEWS.forEach(x => { $('#v-' + x).classList.toggle('on', x === v); });
   document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
   const act = document.querySelector('.tabs a[aria-current="page"]'); if (act) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -2801,6 +2925,122 @@ function drawLoyalty() {
     d => `<b>${esc(NICK(d.o))}</b>: ${d.u} different names in ${d.n} seasons`);
 }
 
+// ---------- SUPERLATIVES AND PLAYER COMPS
+const CAR = o => D.career.find(c => c.o === o);
+const recOf = r => rec(r.W, r.L, r.T);
+const yrsList = a => !a.length ? 'none' : a.length === 1 ? String(a[0]) : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const lowestReg = o => D.rows.filter(r => r.o === o && r.type === 'reg').reduce((a, r) => r.pf < a.pf ? r : a);
+const highestAny = o => D.rows.filter(r => r.o === o && r.type !== 'cons').reduce((a, r) => r.pf > a.pf ? r : a);
+const gameWhen = r => r.type === 'reg' ? `${r.y} Week ${r.wk}` : `the ${r.y} ${(D.ROUND && D.ROUND[r.wk]) || 'playoffs'}`.replace('the ' + r.y + ' playoffs', r.y + ' playoffs');
+// Each category: a title, how it is measured, and a blurb built from live numbers. Flavor lines only show for the manager they were written for.
+const SUP_TXT = {
+  resume: { t: 'The Perfect Résumé', rule: 'Best career regular-season win% of any manager, no minimum.',
+    b: (x, c) => `${recOf(c)} in ${c.n === 1 ? 'one season' : c.n + ' seasons'}, a ${pct(x.pct)} win%. That is the best mark in league history, ahead of ${NICK(SUPK('resume').runnerUp.o)} (${pct(SUPK('resume').runnerUp.v)}).`,
+    f: { Abdallah: 'Showed up for 2020, made the playoffs, and left. Never had a losing season. Never had a second season either. Sample size? Never heard of it.' } },
+  september: { t: 'Mr. September', rule: 'Biggest drop from Weeks 1 to 4 win% to Weeks 10+ win%, 2+ seasons.',
+    b: x => `${recOf(x.early)} in Weeks 1 to 4. ${recOf(x.late)} from Week 10 on. Nobody in league history has started hotter relative to how they finished.`,
+    f: { Anthony: o => { const r = lowestReg(o); return `The fall was steep: the lowest score of their career was ${sc(r.pf)}, in ${r.y} Week ${r.wk}. Not a typo.`; } } },
+  december: { t: 'Mr. December', rule: 'Best win% from Week 10 on, 2+ seasons.',
+    b: x => `${recOf(x.late)} from Week 10 on, a ${pct(x.late.pct)} clip. Weeks 1 to 4? ${recOf(x.early)}. Starts slow, finishes like a freight train.`,
+    f: { Bahia: o => { const c = CAR(o); return c.ffpi === d3.max(D.career, y => y.ffpi) && !c.titles.length ? 'Also owns the best career FFPI in the league. The only thing missing is the trophy.' : ''; } } },
+  bridesmaid: { t: 'Always a Bridesmaid', rule: 'Most title-game losses among managers with no title.',
+    b: (x, c) => `${x.finals} trips to the title game (${yrsList(c.runnerUps)}), ${x.finals - x.titles} losses. Close enough to see the trophy, never close enough to touch it.`,
+    f: {} },
+  bigone: { t: 'The Biggest Game Ever', rule: 'Highest single-game score in league history.',
+    b: (x, c, o) => { const r = highestAny(o); return `${sc(r.pf)} points in ${gameWhen(r)}, the highest score the league has ever seen. The next best is ${sc(SUPK('bigone').runnerUp.v)}.`; },
+    f: { Chris: o => { const c = CAR(o); return c.W === c.L ? `The rest of the résumé is chaos in perfect balance: ${recOf(c)} career, titles in ${yrsList(c.titles)}, last place in ${yrsList(c.lasts)}.` : ''; } } },
+  biggame: { t: 'Big Game Hunter', rule: 'Best playoff win%, 5+ playoff games.',
+    b: x => `${recOf(x.po)} in the playoffs, a ${pct(x.po.pct)} win%. Regular season? ${pct(x.pct)}. Saves it all for when it counts.`,
+    f: { Ridger: o => { const c = CAR(o); return `The range is unreal: titles in ${yrsList(c.titles)}, last place in ${yrsList(c.lasts)}. Nothing in between seems to interest them.`; } } },
+  invited: { t: 'Always Invited, Never the Final', rule: 'Most playoff trips among managers who have never played in a title game.',
+    b: (x, c) => `${x.poApps} playoff trips in ${c.n} seasons, and not one title game. Best finish: ${ordinal(c.bestFin)}. Playoff record: ${recOf(x.po)}.`,
+    f: { DQ: o => CAR(o).lasts.length ? 'The most reliable guest at a party they never get to host.' : 'Never finished last either. The most reliable guest at a party they never get to host.' } },
+  ties: { t: 'Kissing Your Sister', rule: 'Highest share of regular-season games ending in a tie, 2+ seasons.',
+    b: (x, c) => `${c.T} ties in ${c.G} games, ${(x.tieRate * 100).toFixed(1)}% of them. Nobody has tied more often.`,
+    f: { Declan: 'And the 2013 quarterfinal against RKelly ended 64-64. RKelly advanced on the tiebreaker. Some people just live in the gray area.' } },
+  january: { t: 'Mr. January', rule: 'Most title-game appearances (playoff wins break ties).',
+    b: (x, c) => `${x.finals} title games, ${x.titles} titles (${yrsList(c.titles)}), ${c.po.W} playoff wins. When the last week of the season comes around, they are usually still playing.`,
+    f: { Finn: o => `Has also used ${new Set(CAR(o).seasons.map(s => s.team.toLowerCase())).size} different team names. Identity crisis, title contender.` } },
+  cruise: { t: 'Cruise Control', rule: 'Smallest gap between their best and worst stretch (Weeks 1 to 4, 5 to 9, 10+), 5+ seasons.',
+    b: x => `${pct(x.early.pct)} early, ${pct(x.mid.pct)} in the middle, ${pct(x.late.pct)} late. The most consistent manager across the calendar. You know exactly what you are getting.`,
+    f: {} },
+  cinderella: { t: 'Cinderella', rule: 'Lowest seed to reach the semifinals.',
+    b: x => `Reached the ${x.lowSemiYear} semifinals as the ${ordinal(x.lowSemiSeed)} seed. No lower seed has ever made the final four.`,
+    f: { James: () => D.seasons.filter(s => s.y === 2010).every(s => s.madePO) ? 'In fairness, every team made the playoffs in 2010. Still counts.' : '' } },
+  micdrop: { t: 'The Mic Drop', rule: 'Won the title in their final season.',
+    b: x => `Won the ${x.micDrop} title and never played another season. ${SUPK('micdrop').holders.length === 1 ? 'The only champion to walk away on top.' : 'One of the few champions to walk away on top.'}`,
+    f: { Jason: o => { const c = CAR(o); return c.lasts.length ? `The year before? Last place (${yrsList(c.lasts)}). Worst to first to gone.` : ''; } } },
+  oneanddone: { t: 'One and Done', rule: 'Worst playoff win%, 10+ playoff games.',
+    b: x => `Made the playoffs ${x.poApps} times and went ${recOf(x.po)} once there. Getting in was never the problem.`,
+    f: {} },
+  boombust: { t: 'Boom or Bust', rule: 'Most volatile scorer: highest spread of era-adjusted scores relative to their average, 5+ seasons.',
+    b: x => `Career high ${sc(x.hi)}, career low ${sc(x.lo)}. Week to week, the widest swings in the league. Set your lineup and pray.`,
+    f: {} },
+  steady: { t: 'Steady Eddie', rule: 'Smallest gap between best and worst regular-season score, 3+ seasons.',
+    b: x => `Every single score landed between ${sc(x.lo)} and ${sc(x.hi)}, a ${sc(x.range)}-point window. Never embarrassing. Never terrifying either.`,
+    f: {} },
+  streak: { t: 'Perfect Attendance', rule: 'Longest run of consecutive playoff trips (clinched berths count).',
+    b: (x, c) => `${x.poStreak} straight playoff trips${x.poStreak === c.n ? ', every season they have ever played' : ''}. ${x.finals} title games and ${x.titles} titles along the way.`,
+    f: { Matt: () => { const g = D.games.find(g => g.y === 2023 && g.type === 'po' && Math.min(g.ws, g.ls) === 6); return g && D.owners[g.l].nick === 'Matt' ? 'Also the owner of the 6-point 2023 quarterfinal. It comes with an asterisk for tanking, so the streak survives with dignity, mostly.' : ''; } } },
+  goneTooSoon: { t: 'Gone Too Soon', rule: 'Best career FFPI among managers who played 3 or fewer seasons.',
+    b: (x, c) => { const rk = D.career.filter(y => y.ffpi > x.ffpi).length + 1; return `A ${f1(x.ffpi)} FFPI in ${c.n} seasons, ${ordinal(rk)} best of all ${D.career.length} managers. Then gone. What could have been.`; },
+    f: {} },
+  rookie: { t: 'Rookie of the Year', rule: 'Won the title in their first season (inaugural 2010 class excluded).',
+    b: (x, c) => { const s = c.seasons.find(s => s.y === x.debutTitle); return `Joined in ${x.debutTitle} and won it all as the ${ordinal(s.seed)} seed. ${SUPK('rookie').holders.length === 1 ? 'The only manager to win a title in their first year since the league started.' : 'One of the few to win a title in their first year.'}`; },
+    f: {} },
+  horseshoe: { t: 'The Horseshoe', rule: 'Most career wins above all-play expectation.',
+    b: (x, c) => `${f1(x.luck)} more wins than their scores deserved across ${c.n} seasons, the most of anyone. ${c.seasons.reduce((a, s) => a + s.luckyWins.length, 0)} wins came with a below-median score.`,
+    f: {} },
+  icewater: { t: 'Ice Water', rule: 'Best record in games decided by less than 5 points, 10+ such games.',
+    b: x => `${recOf(x.close)} in games decided by less than 5 points. When it is close, bet on them.`,
+    f: { RKelly: o => { const c = CAR(o), mx = d3.max(D.career, y => y.lows); return c.lows === mx ? `Which is useful, because they also have the most weekly low scores in league history (${c.lows}). Live by the squeaker.` : ''; } } },
+  regking: { t: 'Regular Season King', rule: 'Best career regular-season win% among managers with 2+ seasons.',
+    b: (x, c) => `${recOf(c)} (${pct(x.pct)}), ${c.highs} weekly high scores and ${c.pfCrowns.length} points titles. The regular season belongs to them.`,
+    f: { Skell: o => { const x = D.supByO.get(o); return x.po.W < x.po.L ? `The playoffs, however: ${recOf(x.po)}. Two titles anyway (${yrsList(CAR(o).titles)}).` : ''; } } },
+  snakebit: { t: 'Snakebit', rule: 'Most wins lost to bad luck per season, 2+ seasons.',
+    b: (x, c) => `${f1(-x.luckPer)} wins a season below what their scores earned, the unluckiest rate in league history.`,
+    f: { Tim: o => { const s = CAR(o).seasons.find(s => s.y === 2010); return s && s.fin === 2 ? `Still dragged an ${ordinal(s.seed)} seed to the 2010 title game. Imagine with average luck.` : ''; } } },
+};
+const SUPK = k => D.superlatives.find(s => s.k === k);
+// NFL comps: facts about the player, then the AFFL tie-in from live numbers
+const COMPS = {
+  Abdallah: { p: 'Peyton Hillis', yrs: '2010 Browns', b: 'Came out of nowhere with over 1,100 rushing yards in 2010, beat Michael Vick in the fan vote for the Madden NFL 12 cover, and was never that guy again.', t: (c, x) => `One season, ${recOf(c)}, a playoff trip, then gone.` },
+  Anthony: { p: 'Ryan Fitzpatrick', yrs: '2018 Buccaneers', b: 'Opened 2018 with three straight 400-yard passing games, the first quarterback ever to do it. Back on the bench by mid-October.', t: (c, x) => `${recOf(x.early)} in Weeks 1 to 4, ${recOf(x.late)} from Week 10 on.` },
+  Bahia: { p: 'Derrick Henry', yrs: 'Titans, Ravens', b: 'Gets meaner as the season goes on. Ran for 2,027 yards in 2020, and late-season defenses want no part of him. Still chasing a first ring.', t: (c, x) => `${recOf(x.late)} from Week 10 on. ${c.titles.length ? 'Titles in ' + yrsList(c.titles) + '.' : 'No title yet.'}` },
+  Brandon: { p: 'Matt Ryan', yrs: 'Falcons', b: '2016 MVP. Led the Super Bowl 28-3. Retired without a ring.', t: (c, x) => `${x.finals} title games, ${x.titles} titles.` },
+  Chris: { p: 'Jameis Winston', yrs: '2019 Buccaneers', b: '5,109 passing yards, 33 touchdowns and 30 interceptions in one season, the first 30-30 year in NFL history. Every throw was a touchdown or a disaster.', t: (c, x) => `${recOf(c)} career. Titles in ${yrsList(c.titles)}, last place in ${yrsList(c.lasts)}, and the highest score ever (${sc(x.hiAll)}).` },
+  Ridger: { p: 'Eli Manning', yrs: 'Giants', b: 'Went 117-117 in the regular season and won two Super Bowl MVPs, both against the Patriots. Average until it mattered.', t: (c, x) => `${pct(x.pct)} in the regular season, ${recOf(x.po)} in the playoffs, titles in ${yrsList(c.titles)}.` },
+  DQ: { p: 'Kirk Cousins', yrs: 'Washington, Vikings, Falcons', b: 'Paid, productive, in the mix every year, and never once played in a conference championship game. You like that?', t: (c, x) => `${x.poApps} playoff trips, ${x.finals ? x.finals + ' title games' : 'no title games'}.` },
+  Declan: { p: 'Cody Parkey', yrs: '2018 Bears', b: 'The Double Doink: a 43-yard try clanged off the upright and the crossbar, and the Bears lost the wild-card game 16-15. As close as close gets.', t: (c, x) => `${c.T} ties in ${c.G} games, plus a playoff loss on a tiebreaker.` },
+  Finn: { p: 'Patrick Mahomes', yrs: 'Chiefs', b: 'Five Super Bowl trips in his first seven years as a starter, three rings. The last game of the season just keeps finding him.', t: (c, x) => `${x.finals} title games, ${x.titles} titles, ${c.po.W} playoff wins.` },
+  Swaggy: { p: 'Mike Evans', yrs: 'Buccaneers', b: 'Arrived as a rookie in 2014 and posted 1,000 receiving yards in each of his first 11 seasons. Same debut year as Swaggy, same reliability. Evans did get his ring in 2020, though.', t: (c, x) => `Debuted in ${c.first}. ${x.poApps} playoff trips in ${c.n} seasons, ${c.titles.length ? 'titles in ' + yrsList(c.titles) : 'no title yet'}.` },
+  James: { p: 'Brock Purdy', yrs: '2022 49ers', b: 'Mr. Irrelevant, the 262nd and final pick of the 2022 draft, and starting in the NFC Championship Game a few months later.', t: (c, x) => `The ${ordinal(x.lowSemiSeed)} seed in the ${x.lowSemiYear} semifinals.` },
+  Jason: { p: 'Nick Foles', yrs: '2017 Eagles', b: 'A backup who won Super Bowl LII MVP over Tom Brady, Philly Special and all. Nobody saw it coming, and nobody saw it again.', t: (c, x) => `Last place in ${yrsList(c.lasts)}, champion in ${yrsList(c.titles)}, then retired.` },
+  Cotter: { p: 'Dak Prescott', yrs: 'Cowboys', b: 'Big regular seasons, then January happens. The Cowboys have not played in an NFC Championship Game since the 1995 season.', t: (c, x) => `${x.poApps} playoff trips, ${recOf(x.po)} once there.` },
+  Joey: { p: 'DeSean Jackson', yrs: 'Eagles and more', b: 'Either an 80-yard touchdown or two catches for 14 yards. Also returned a punt for the walk-off touchdown in the 2010 Miracle at the New Meadowlands.', t: (c, x) => `Career high ${sc(x.hi)}, career low ${sc(x.lo)}.` },
+  Jeanetti: { p: 'Alex Smith', yrs: '49ers, Chiefs', b: 'Captain Checkdown. Never lost you a week, never won you one either. Kept it in the middle of the field.', t: (c, x) => `Every score between ${sc(x.lo)} and ${sc(x.hi)}.` },
+  Matt: { p: 'Travis Kelce', yrs: 'Chiefs', b: 'Five Super Bowl trips, three rings, a fixture in January, and a pop star in the suite. The definition of always there.', t: (c, x) => `${x.poStreak} straight playoff trips, ${x.finals} title games, ${x.titles} titles.` },
+  'Matty F': { p: 'Andrew Luck', yrs: 'Colts', b: 'The first pick in 2012 and elite right away, then retired at 29 in the 2019 preseason. Indianapolis still wonders.', t: (c, x) => `A ${f1(x.ffpi)} FFPI in ${c.n} seasons, then gone.` },
+  Nevin: { p: 'Ezekiel Elliott', yrs: '2016 Cowboys', b: 'Led the NFL in rushing as a rookie with 1,631 yards, then spent years being measured against that season.', t: (c, x) => `Champion in ${x.debutTitle}, their first season.` },
+  PJ: { p: 'Tim Tebow', yrs: '2011 Broncos', b: 'Completed under half his passes in 2011 and still won a playoff game on an 80-yard touchdown on the first play of overtime. Some guys just have it.', t: (c, x) => `${f1(x.luck)} wins of pure luck, the most in league history.` },
+  RKelly: { p: 'Matthew Stafford', yrs: 'Lions, Rams', b: 'Twelve seasons of fourth-quarter comebacks in Detroit, then a ring in his first year with the Rams.', t: (c, x) => `${recOf(x.close)} in games decided by under 5 points. Titles in ${yrsList(c.titles)}.` },
+  Skell: { p: 'Peyton Manning', yrs: 'Colts, Broncos', b: 'Owns the regular-season record book (55 touchdown passes in 2013), took heat every January, and finished with two rings anyway.', t: (c, x) => `${pct(x.pct)} regular season, ${c.pfCrowns.length} points titles, titles in ${yrsList(c.titles)}.` },
+  Tim: { p: 'Case Keenum', yrs: '2017 Vikings', b: 'A journeyman who caught fire, rode the Minneapolis Miracle to the NFC Championship Game, and went right back to being a journeyman.', t: (c, x) => { const s = c.seasons.find(s => s.y === 2010); return s ? `The ${ordinal(s.seed)} seed in 2010, ${ordinal(s.fin)} at the finish.` : ''; } },
+};
+R.comps = function () {
+  const order = D.career.slice().sort((a, b) => NICK(a.o).localeCompare(NICK(b.o)));
+  const card = c => {
+    const x = D.supByO.get(c.o), held = D.superlatives.filter(s => s.holders.includes(c.o));
+    return held.map(s => { const T = SUP_TXT[s.k]; let fl = T.f[NICK(c.o)]; if (typeof fl === 'function') fl = fl(c.o);
+      const ru = s.runnerUp ? `Next: ${NICK(s.runnerUp.o)}` : 'Nobody else qualifies';
+      return `<article class="sup" data-o="${c.o}"><div class="sup-t">${esc(T.t)}</div><div class="sup-who">${mgr(c.o)} <span class="dim">${c.first}${c.last !== c.first ? '–' + c.last : ''}</span></div>
+        <p>${T.b(x, c, c.o)}</p>${fl ? `<p class="sup-chirp">${fl}</p>` : ''}<p class="sup-rule">How it's measured: ${esc(T.rule)} <span class="dim">${esc(ru)}.</span></p></article>`; }).join('');
+  };
+  $('#sup-grid').innerHTML = order.map(card).join('');
+  $('#comp-grid').innerHTML = order.map(c => { const k = COMPS[NICK(c.o)]; if (!k) return ''; const x = D.supByO.get(c.o);
+    return `<article class="sup comp"><div class="sup-who">${mgr(c.o)}</div><div class="sup-t">${esc(k.p)} <span class="dim" style="font-family:var(--body);font-size:.85rem;text-transform:none;letter-spacing:0">${esc(k.yrs)}</span></div><p>${esc(k.b)}</p><p class="sup-chirp">The AFFL version: ${k.t(c, x)}</p></article>`; }).join('');
+};
+
 // ---------- QUIZ
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -2825,12 +3065,11 @@ const QGEN = [
     const [a, b, c] = pick(pairs); const lead = c.W > c.L ? a : b;
     return { q: `All-time, who leads the ${NICK(a)} vs ${NICK(b)} series?`, opts: shuffle([{ label: NICK(a), right: lead === a }, { label: NICK(b), right: lead === b }, { label: 'Dead even', right: false }]), why: `${NICK(a)} is ${rec(c.W, c.L, c.T)} against ${NICK(b)} in ${c.G} games.` }; },
   () => { const c = pick(D.career.filter(x => x.n >= 5)); return { q: `How many AFFL titles does ${NICK(c.o)} have?`, opts: numOptions(c.titles.length, 1), why: c.titles.length ? `${c.titles.length}: ${c.titles.join(', ')}.` : `None yet, across ${c.n} seasons.` }; },
-  () => { const c = pick(D.champs); return { q: `What seed was ${NICK(c.o)} when he won the ${c.y} title?`, opts: numOptions(c.seed, 1, 1).map(o => ({ ...o, label: ordinal(+o.label) })), why: `${ordinal(c.seed)} seed, after a ${c.rec} regular season.` }; },
-  () => { const c = pick(D.career.filter(x => x.n >= 5)); return { q: `How many times has ${NICK(c.o)} finished in last place?`, opts: numOptions(c.lasts.length, 1), why: c.lasts.length ? `${c.lasts.length}: ${c.lasts.join(', ')}.` : `Never. His worst finish is ${ordinal(d3.max(c.seasons, s => s.fin))}.` }; },
+  () => { const c = pick(D.champs); return { q: `What seed was ${NICK(c.o)} when they won the ${c.y} title?`, opts: numOptions(c.seed, 1, 1).map(o => ({ ...o, label: ordinal(+o.label) })), why: `${ordinal(c.seed)} seed, after a ${c.rec} regular season.` }; },
+  () => { const c = pick(D.career.filter(x => x.n >= 5)); return { q: `How many times has ${NICK(c.o)} finished in last place?`, opts: numOptions(c.lasts.length, 1), why: c.lasts.length ? `${c.lasts.length}: ${c.lasts.join(', ')}.` : `Never. Their worst finish is ${ordinal(d3.max(c.seasons, s => s.fin))}.` }; },
   () => { const r = D.records.highScore[0]; return { q: 'What is the highest single-game score in league history?', opts: numOptions(r.pf, 7, 100), why: `${sc(r.pf)}, by ${NICK(r.o)} against ${NICK(r.opp)} in ${r.y} ${r.g.label}.` }; },
   () => { const s = D.records.streaks.win[0]; return { q: 'What is the longest regular-season winning streak in league history?', opts: numOptions(s.len, 1, 2).map(o => ({ ...o, label: o.label + ' games' })), why: `${s.len} straight, by ${NICK(s.o)} from ${s.start.y} Week ${s.start.wk} to ${s.end.y} Week ${s.end.wk}.` }; },
 ];
-R.quiz = function () { newRound(); };
 function newRound() {
   // ten questions, no two of the same kind back to back, no repeated question text
   const qs = []; const seen = new Set(); let last = -1, guard = 0;
@@ -2868,6 +3107,308 @@ function drawQuiz() {
   $('#qz-next').onclick = () => { st.i++; st.answered = false; drawQuiz(); };
   $('#qz-restart').onclick = newRound;
 }
+
+// ======================= ARCADE =======================
+let GM = null;   // puzzle generators (games.js)
+const ARC_LAUNCH = Date.UTC(2026, 11, 10);
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const puzzleNo = key => { const [y, m, d] = key.split('-').map(Number); return Math.floor((Date.UTC(y, m - 1, d) - ARC_LAUNCH) / 864e5) + 1; };
+const ARC_STORE = 'affl-arcade';
+function arcLoad() { try { return JSON.parse(localStorage.getItem(ARC_STORE)) || {}; } catch (e) { return {}; } }
+function arcSave(st) { try { localStorage.setItem(ARC_STORE, JSON.stringify(st)); } catch (e) { /* private mode */ } }
+function arcGet(path, dflt) { const st = arcLoad(); return path.split('.').reduce((o, k) => o && o[k], st) ?? dflt; }
+function arcSet(path, val) { const st = arcLoad(); const ks = path.split('.'); let o = st; ks.slice(0, -1).forEach(k => { o = o[k] = o[k] || {}; }); o[ks[ks.length - 1]] = val; arcSave(st); }
+function arcShare(text, btn) {
+  const done = () => { const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = t; }, 1500); };
+  if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) { navigator.share({ text }).catch(() => {}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => window.prompt('Copy your result:', text));
+  else window.prompt('Copy your result:', text);
+}
+const ARC_GAMES = [
+  { id: 'timeline', name: 'Timeline', daily: true, d: 'Put AFFL moments and real NFL moments in order, one card at a time. New puzzle every day.' },
+  { id: 'deep', name: 'Deep Dive', daily: true, d: 'Seven prompts, 25 seconds each. Any right answer scores, and rarer right answers dive deeper.' },
+  { id: 'grid', name: 'League Grid', daily: true, d: 'Nine squares. Name a manager who fits both the row and the column, no repeats.' },
+  { id: 'finger', name: 'Season Fingerprint', d: 'One season of weekly scores drawn as a line. Whose season was it?' },
+  { id: 'window', name: 'Time Machine', d: 'A random stretch of weeks across seasons. Who led it?' },
+  { id: 'who', name: 'Who Am I?', d: 'Five clues, vague to giveaway. Guess early for more points.' },
+  { id: 'hl', name: 'Higher or Lower', d: 'Season stats head to head. How long can your streak run?' },
+  { id: 'classic', name: 'Classic Quiz', d: 'Ten questions pulled from the record book.' },
+];
+const mgrsAlpha = () => D.career.map(c => c.o).sort((a, b) => NICK(a).localeCompare(NICK(b)));
+R.quiz = function () {
+  GM = AFFLGames.make(D);
+  const day = todayKey();
+  $('#arc-hub').innerHTML = ARC_GAMES.map(g => { const res = g.daily ? arcGet(`daily.${g.id}.${day}`) : null, best = arcGet(`best.${g.id}`);
+    return `<button class="arc-card" data-g="${g.id}"><span class="arc-name">${esc(g.name)}${g.daily ? ' <span class="pill">Daily</span>' : ''}</span><span class="arc-d">${esc(g.d)}</span>
+      <span class="arc-s">${g.daily ? (res ? `Today: <b>${esc(res.label)}</b>` : `#${puzzleNo(day)} is ready`) : best != null ? `Best: <b>${esc(String(best))}</b>` : 'Play'}</span></button>`; }).join('');
+  $('#arc-hub').querySelectorAll('.arc-card').forEach(b => b.onclick = () => R.quiz.open(b.dataset.g));
+  R.quiz.open(R.quiz.want || null);
+};
+R.quiz.open = function (id, practice) {
+  R.quiz.want = null; R.quiz.token = (R.quiz.token || 0) + 1; R.quiz.cur = ARC_GAMES.some(g => g.id === id) ? id : null;
+  const hub = $('#arc-hub'), play = $('#arc-play'), qz = $('#qz'), head = $('#arc-head');
+  clearInterval(R.quiz.timer);
+  if (!id || !ARC_GAMES.some(g => g.id === id)) { hub.hidden = false; head.hidden = false; play.hidden = true; qz.hidden = true; setHash('quiz'); if (R.quiz.refreshHub) R.quiz.refreshHub(); return; }
+  hub.hidden = true; head.hidden = true; play.hidden = false; setHash('quiz/' + id);
+  const g = ARC_GAMES.find(x => x.id === id);
+  play.innerHTML = `<div class="arc-top"><button class="linkish" id="arc-back">← All games</button><b>${esc(g.name)}${practice ? ' <span class="dim" style="font-weight:500">practice</span>' : ''}</b><span id="arc-stat" class="dim"></span></div><div id="arc-body"></div>`;
+  $('#arc-back').onclick = () => { R.quiz.open(null); window.scrollTo(0, 0); };
+  qz.hidden = id !== 'classic';
+  if (id === 'classic') { $('#arc-body').innerHTML = ''; newRound(); }
+  else ARC[id](practice);
+};
+R.quiz.refreshHub = () => { const day = todayKey(); $('#arc-hub').querySelectorAll('.arc-card').forEach(b => { const g = ARC_GAMES.find(x => x.id === b.dataset.g), res = g.daily ? arcGet(`daily.${g.id}.${day}`) : null, best = arcGet(`best.${g.id}`);
+  b.querySelector('.arc-s').innerHTML = g.daily ? (res ? `Today: <b>${esc(res.label)}</b>` : `#${puzzleNo(day)} is ready`) : best != null ? `Best: <b>${esc(String(best))}</b>` : 'Play'; }); };
+const arcStat = h => { const e = $('#arc-stat'); if (e) e.innerHTML = h; };
+const arcBody = () => $('#arc-body');
+const dailyHead = (id, practice) => practice ? '' : `<p class="dim arc-sub">Puzzle #${puzzleNo(todayKey())} · ${todayKey()}. Everyone gets the same one today.</p>`;
+function arcEnd(id, practice, big, label, share, extra) {
+  const day = todayKey();
+  if (!practice && ARC_GAMES.find(g => g.id === id).daily) arcSet(`daily.${id}.${day}`, { ...arcGet(`daily.${id}.${day}`, {}), label, share });
+  return `<div class="arc-end"><span class="dim">${practice ? 'Practice result' : 'Final'}</span><b>${big}</b>${extra || ''}
+    <div class="arc-end-btns">${share ? '<button class="btn" id="arc-share">Share result</button>' : ''}<button class="btn" id="arc-again">${ARC_GAMES.find(g => g.id === id).daily ? 'Play a practice round' : 'Play again'}</button><button class="linkish" id="arc-hub-btn">All games</button></div></div>`;
+}
+function arcEndWire(id, share) {
+  if ($('#arc-share')) $('#arc-share').onclick = e => arcShare(share, e.target);
+  $('#arc-again').onclick = () => { R.quiz.open(id, ARC_GAMES.find(g => g.id === id).daily ? 'p' + Date.now() : null); window.scrollTo(0, 0); };
+  $('#arc-hub-btn').onclick = () => { R.quiz.open(null); window.scrollTo(0, 0); };
+}
+const ARC = {};
+
+// ---------- Timeline
+ARC.timeline = function (practice) {
+  const day = todayKey(), saved = !practice && arcGet(`daily.timeline.${day}`);
+  const pz = GM.timeline(practice || day), N8 = pz.cards.length - 1;
+  const st = { placed: [{ c: pz.cards[0], ok: null }], i: 1, marks: [] };
+  if (saved && saved.marks) { st.marks = saved.marks; st.i = pz.cards.length; st.placed = pz.cards.map((c, j) => ({ c, ok: j ? saved.marks[j - 1] : null })).sort((a, b) => a.c.t - b.c.t); }
+  const badge = c => c.src === 'nfl' ? '<span class="tl-src nfl">NFL</span>' : '<span class="tl-src">AFFL</span>';
+  function draw(flash) {
+    const done = st.i > N8, cur = pz.cards[st.i], sc = st.marks.filter(Boolean).length;
+    arcStat(done ? `${sc}/${N8}` : `Card ${st.i} of ${N8} · ${sc} right`);
+    let h = dailyHead('timeline', practice) + (done ? '' : `<p class="arc-how">Tap the gap where this belongs. Earlier is at the top. AFFL weeks line up with NFL weeks of that season.</p>`);
+    if (!done) h += `<div class="tl-now" aria-live="polite"><span class="dim">Place this</span>${badge(cur)}<div class="tl-text">${esc(cur.text)}</div></div>`;
+    h += '<ol class="tl-line">';
+    st.placed.forEach((p, k) => {
+      if (!done) h += `<li class="tl-slot"><button data-k="${k}">${k === 0 ? 'Earliest: before this' : 'Between these'}</button></li>`;
+      h += `<li class="tl-card ${p.ok === true ? 'ok' : p.ok === false ? 'bad' : 'anchor'}${flash === p ? ' flash' : ''}">${badge(p.c)}<span class="tl-when">${esc(p.c.when)}</span><div class="tl-text">${esc(p.c.text)}</div>${p.ok === false ? '<span class="tl-mark">Moved here</span>' : p.ok === true ? '<span class="tl-mark">Right</span>' : '<span class="tl-mark">Starter card</span>'}</li>`;
+    });
+    if (!done) h += `<li class="tl-slot"><button data-k="${st.placed.length}">Latest: after this</button></li>`;
+    h += '</ol>';
+    if (done) {
+      const grid = st.marks.map(m => m ? '🟩' : '🟥').join('');
+      const share = `AFFL Timeline${practice ? ' (practice)' : ' #' + puzzleNo(day)} ${sc}/${N8}\n${grid}`;
+      h = arcEnd('timeline', practice, `${sc}/${N8}`, `${sc}/${N8}`, share, `<p class="arc-grid-emoji">${grid}</p>${practice ? '' : `<p class="dim">Puzzle #${puzzleNo(day) + 1} arrives tomorrow.</p>`}<p>${sc === N8 ? 'Perfect. You have lived this league.' : sc >= 6 ? 'Sharp memory.' : sc >= 4 ? 'Not bad. The NFL cards are sneaky.' : 'Time to reread the Seasons tab.'}</p>`) + h;
+      arcBody().innerHTML = h; arcEndWire('timeline', share); return;
+    }
+    arcBody().innerHTML = h;
+    arcBody().querySelectorAll('.tl-slot button').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k, right = st.placed.filter(p => p.c.t < cur.t).length, ok = k === right;
+      const item = { c: cur, ok }; st.placed.splice(right, 0, item); st.marks.push(ok); st.i++;
+      if (st.i > N8 && !practice) arcSet(`daily.timeline.${day}`, { label: `${st.marks.filter(Boolean).length}/${N8}`, marks: st.marks });
+      draw(item);
+      const el = arcBody().querySelector('.tl-card.flash'); if (el && st.i <= N8) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
+  draw();
+};
+
+// ---------- Deep Dive
+const ZONES = [[0, 'Sunlight zone'], [1500, 'Twilight zone'], [3000, 'Midnight zone'], [4500, 'The abyss'], [6000, 'The trenches']];
+const zoneOf = m => ZONES.filter(z => m >= z[0]).pop()[1];
+function parseAnswer(raw, type) {
+  const q = raw.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!q) return null;
+  if (type === 'year') { const m = q.match(/^(?:20)?(\d{2})$/); if (!m) return null; const y = 2000 + +m[1]; return D.years.includes(y) ? y : null; }
+  const keyOf = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const exact = D.owners.filter(o => keyOf(o.nick) === q || keyOf(o.name) === q || keyOf(o.nick).replace(/ /g, '') === q.replace(/ /g, ''));
+  if (exact.length === 1) return exact[0].id;
+  const part = D.owners.filter(o => keyOf(o.name).split(' ').includes(q) || keyOf(o.nick).startsWith(q));
+  return part.length === 1 ? part[0].id : null;
+}
+ARC.deep = function (practice) {
+  const day = todayKey(), saved = !practice && arcGet(`daily.deep.${day}`);
+  const ps = GM.deepDive(practice || day), st = { i: 0, depth: 0, log: [] };
+  if (saved && saved.log) { st.log = saved.log; st.i = ps.length; st.depth = saved.log.reduce((a, x) => a + x.d, 0); }
+  const label = (p, k) => p.type === 'mgr' ? NICK(k) : String(k);
+  const meter = () => `<div class="dd-meter"><div class="dd-fill" style="height:${Math.min(100, st.depth / 70)}%"></div></div>`;
+  function board(p, mine) {
+    const rows = p.answers.slice().sort((a, b) => b.depth - a.depth || String(label(p, a.k)).localeCompare(String(label(p, b.k))));
+    return `<div class="dd-board"><div class="dim" style="font-size:.8rem;margin-bottom:4px">Every right answer, rarest first (${p.answers.length})</div>${rows.map(a => `<span class="dd-ans${a.k === mine ? ' mine' : ''}"><b>${esc(label(p, a.k))}</b> ${a.depth} m</span>`).join('')}</div>`;
+  }
+  function finish() {
+    clearInterval(R.quiz.timer);
+    const tiles = st.log.map(x => x.d === 0 ? '⬛' : x.d >= 800 ? '🟨' : x.d >= 550 ? '🟪' : '🟦').join('');
+    const share = `AFFL Deep Dive${practice ? ' (practice)' : ' #' + puzzleNo(day)} ${comma(st.depth)} m\n${tiles}`;
+    if (!practice) arcSet(`daily.deep.${day}`, { label: comma(st.depth) + ' m', log: st.log, share });
+    arcStat(`${comma(st.depth)} m`);
+    arcBody().innerHTML = dailyHead('deep', practice) + arcEnd('deep', practice, `${comma(st.depth)} m`, comma(st.depth) + ' m', share, `<p class="arc-grid-emoji">${tiles}</p><p>You reached <b>${zoneOf(st.depth)}</b>. ${st.log.filter(x => x.d).length} of ${ps.length} right.</p>`) +
+      ps.map((p, j) => `<div class="dd-recap"><div><b>${esc(p.q)}</b></div><div class="dim">You said: ${st.log[j] && st.log[j].k != null ? esc(label(p, st.log[j].k)) : 'nothing'} · ${st.log[j] ? st.log[j].d : 0} m</div>${board(p, st.log[j] && st.log[j].k)}</div>`).join('');
+    arcEndWire('deep', share);
+  }
+  function ask() {
+    if (st.i >= ps.length) return finish();
+    const p = ps[st.i]; let left = 25, answered = false;
+    arcStat(`Prompt ${st.i + 1} of ${ps.length} · ${comma(st.depth)} m`);
+    arcBody().innerHTML = dailyHead('deep', practice) + `<p class="arc-how">Type any right answer. Common answers keep you near the surface; rare ones send you deep. Max 1,000 m a prompt.</p>
+      <div class="dd-wrap">${meter()}<div class="dd-main"><div class="dd-q">${esc(p.q)}</div><div class="dd-time"><i id="dd-bar"></i></div>
+      <form id="dd-form" autocomplete="off"><input id="dd-in" type="text" inputmode="${p.type === 'year' ? 'numeric' : 'text'}" placeholder="${p.type === 'year' ? 'A season, like 2017' : 'A manager'}" aria-label="Your answer"><button class="btn" type="submit">Go</button><button class="linkish" type="button" id="dd-pass">Pass</button></form>
+      <div class="dd-sugg" id="dd-sugg"></div><div id="dd-res" aria-live="polite"></div></div></div>`;
+    const inp = $('#dd-in'), sugg = $('#dd-sugg');
+    const cands = p.type === 'year' ? D.years.map(y => ({ k: y, t: String(y) })) : mgrsAlpha().map(o => ({ k: o, t: NICK(o), n: NAME(o) }));
+    inp.oninput = () => { const q = inp.value.trim().toLowerCase(); if (!q) { sugg.innerHTML = ''; return; }
+      const hits = cands.filter(c => c.t.toLowerCase().includes(q) || (c.n && c.n.toLowerCase().includes(q))).slice(0, 8);
+      sugg.innerHTML = hits.map(c => `<button type="button" class="chip" data-k="${c.k}">${esc(c.t)}</button>`).join('');
+      sugg.querySelectorAll('button').forEach(b => b.onclick = () => submit(p.type === 'year' ? +b.dataset.k : +b.dataset.k)); };
+    const submit = k => {
+      if (answered) return;
+      if (k === undefined) { k = parseAnswer(inp.value, p.type); if (k == null) { $('#dd-res').innerHTML = `<p class="neg">${inp.value.trim() ? 'Not a ' + (p.type === 'year' ? 'season' : 'manager') + ' I know. Try again, or tap a suggestion.' : 'Type an answer first.'}</p>`; return; } }
+      answered = true; clearInterval(R.quiz.timer);
+      const hit = k == null ? null : p.answers.find(a => a.k === k), d = hit ? hit.depth : 0;
+      st.depth += d; st.log.push({ k, d }); st.i++;
+      inp.disabled = true; sugg.innerHTML = '';
+      $('#dd-res').innerHTML = `<p class="dd-verdict ${hit ? 'pos' : 'neg'}">${k == null ? (left <= 0 ? 'Time.' : 'Passed.') : hit ? `${esc(label(p, k))} works. +${d} m` : `${esc(label(p, k))} is not on the list.`}</p>${board(p, k)}<button class="btn" id="dd-next">${st.i >= ps.length ? 'See your depth' : 'Next prompt'}</button>`;
+      arcStat(`Prompt ${Math.min(st.i, ps.length)} of ${ps.length} · ${comma(st.depth)} m`);
+      $('#dd-next').onclick = () => { ask(); window.scrollTo({ top: $('#arc-play').offsetTop - 60 }); };
+      if (st.i >= ps.length && !practice) arcSet(`daily.deep.${day}`, { label: comma(st.depth) + ' m', log: st.log });
+    };
+    $('#dd-form').onsubmit = e => { e.preventDefault(); submit(); };
+    $('#dd-pass').onclick = () => submit(null);
+    const bar = $('#dd-bar');
+    R.quiz.timer = setInterval(() => { if (!document.body.contains(bar)) { clearInterval(R.quiz.timer); return; } left -= .1; if (bar) bar.style.width = Math.max(0, left / 25 * 100) + '%'; if (left <= 0) submit(null); }, 100);
+    if (!/Mobi|Android|iPhone/i.test(navigator.userAgent)) inp.focus();
+  }
+  if (st.i >= ps.length) finish(); else ask();
+};
+
+// ---------- League Grid
+ARC.grid = function (practice) {
+  const day = todayKey(), saved = !practice && arcGet(`daily.grid.${day}`);
+  const g = GM.grid(practice || day), st = { picks: Array(9).fill(null) };
+  if (saved && saved.picks) st.picks = saved.picks;
+  const sheet = $('#arc-sheet');
+  function draw() {
+    const doneN = st.picks.filter(x => x).length, right = st.picks.filter(x => x && x.ok).length, done = doneN === 9;
+    arcStat(`${right} right · ${9 - doneN} left`);
+    let h = dailyHead('grid', practice) + `<p class="arc-how">Tap a square and pick a manager who fits both its row and its column. One guess per square, and each manager can only be used once.</p>`;
+    h += `<div class="lg-wrap"><table class="lg"><thead><tr><th></th>${g.cols.map(c => `<th>${esc(c.t)}</th>`).join('')}</tr></thead><tbody>` +
+      g.rows.map((rw, i) => `<tr><th>${esc(rw.t)}</th>${g.cols.map((c, j) => { const n = i * 3 + j, pk = st.picks[n];
+        return `<td><button class="lg-cell ${pk ? (pk.ok ? 'ok' : 'bad') : ''}" data-n="${n}" ${pk ? 'disabled' : ''}>${pk ? `<b>${esc(NICK(pk.o))}</b><small>${pk.ok ? `${g.cells[n].length} fit` : 'does not fit'}</small>` : '<span>+</span>'}</button></td>`; }).join('')}</tr>`).join('') + '</tbody></table></div>';
+    if (done) {
+      const grid = [0, 1, 2].map(i => [0, 1, 2].map(j => st.picks[i * 3 + j].ok ? '🟩' : '🟥').join('')).join('\n');
+      const share = `AFFL League Grid${practice ? ' (practice)' : ' #' + puzzleNo(day)} ${right}/9\n${grid}`;
+      if (!practice) arcSet(`daily.grid.${day}`, { label: `${right}/9`, picks: st.picks, share });
+      h = arcEnd('grid', practice, `${right}/9`, `${right}/9`, share, `<p class="arc-grid-emoji" style="white-space:pre">${grid}</p>`) + h +
+        `<div class="lg-ans"><b>Every manager who fits</b>${g.rows.map((rw, i) => g.cols.map((c, j) => `<p><span class="dim">${esc(rw.t)} + ${esc(c.t)}:</span> ${g.cells[i * 3 + j].map(o => esc(NICK(o))).join(', ')}</p>`).join('')).join('')}</div>`;
+      arcBody().innerHTML = h; arcEndWire('grid', share); return;
+    }
+    arcBody().innerHTML = h;
+    arcBody().querySelectorAll('.lg-cell:not([disabled])').forEach(b => b.onclick = () => openSheet(+b.dataset.n));
+  }
+  function openSheet(n) {
+    const used = new Set(st.picks.filter(x => x).map(x => x.o)), i = Math.floor(n / 3), j = n % 3;
+    sheet.innerHTML = `<div class="sheet-in" role="dialog" aria-label="Pick a manager"><div class="sheet-head"><b>${esc(g.rows[i].t)} + ${esc(g.cols[j].t)}</b><button class="linkish" id="sheet-x">Close</button></div>
+      <div class="sheet-list">${mgrsAlpha().map(o => `<button class="chip" data-o="${o}" ${used.has(o) ? 'disabled' : ''}>${esc(NICK(o))}</button>`).join('')}</div></div>`;
+    sheet.hidden = false;
+    const close = () => { sheet.hidden = true; sheet.innerHTML = ''; };
+    $('#sheet-x').onclick = close; sheet.onclick = e => { if (e.target === sheet) close(); };
+    sheet.querySelectorAll('.sheet-list button:not([disabled])').forEach(b => b.onclick = () => {
+      const o = +b.dataset.o; st.picks[n] = { o, ok: g.cells[n].includes(o) }; close();
+      if (!practice) arcSet(`daily.grid.${day}`, st.picks.every(x => x) ? { label: `${st.picks.filter(x => x.ok).length}/9`, picks: st.picks } : { partial: true, picks: st.picks, label: 'in progress' });
+      draw();
+    });
+  }
+  draw();
+};
+
+// ---------- 10-round multiple choice games share a shell
+function mcGame(id, rounds, gen, render) {
+  const rnd = GM.rng('mc|' + id + '|' + Date.now()), st = { i: 0, score: 0, qs: [] };
+  for (let k = 0, guard = 0; st.qs.length < rounds && guard < 200; guard++) { const q = gen(rnd); if (q) st.qs.push(q); }
+  function draw() {
+    if (st.i >= st.qs.length) {
+      const best = Math.max(arcGet(`best.${id}`, 0), st.score); arcSet(`best.${id}`, best);
+      arcStat(`${st.score}/${st.qs.length}`);
+      arcBody().innerHTML = arcEnd(id, true, `${st.score}/${st.qs.length}`, '', null, `<p>Your best: ${best}/${st.qs.length}</p>`); arcEndWire(id); return;
+    }
+    const q = st.qs[st.i];
+    arcStat(`${st.i + 1}/${st.qs.length} · Score ${st.score}`);
+    arcBody().innerHTML = `<div class="qz-bar"><i style="width:${st.i / st.qs.length * 100}%"></i></div>${render(q)}
+      <div class="qz-opts">${q.opts.map(o => `<button class="qz-opt" data-o="${o}">${esc(NICK(o))}</button>`).join('')}</div><div class="qz-why" id="mc-why" aria-live="polite"></div>
+      <button class="btn" id="mc-next" style="display:none;margin-top:10px">${st.i === st.qs.length - 1 ? 'See score' : 'Next'}</button>`;
+    let answered = false;
+    arcBody().querySelectorAll('.qz-opt').forEach(b => b.onclick = () => {
+      if (answered) return; answered = true; const o = +b.dataset.o, ok = o === q.answer; if (ok) st.score++;
+      arcBody().querySelectorAll('.qz-opt').forEach(x => { x.disabled = true; if (+x.dataset.o === q.answer) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+      $('#mc-why').innerHTML = `<b class="${ok ? 'pos' : 'neg'}">${ok ? 'Correct.' : 'Not quite.'}</b> ${q.why()}`;
+      arcStat(`${st.i + 1}/${st.qs.length} · Score ${st.score}`);
+      $('#mc-next').style.display = ''; $('#mc-next').onclick = () => { st.i++; draw(); };
+    });
+  }
+  draw();
+}
+function fpChart(f) {
+  const W = Math.min(640, (arcBody().clientWidth || 340) - 32), H = 190, m = { t: 14, r: 12, b: 26, l: 36 };
+  const ys = f.scores.map(s => s.pf).concat(f.scores.map(s => s.avg)), lo = Math.floor(Math.min(...ys) / 10) * 10, hi = Math.ceil(Math.max(...ys) / 10) * 10;
+  const x = d3.scaleLinear([f.scores[0].wk, f.scores[f.scores.length - 1].wk], [m.l, W - m.r]), y = d3.scaleLinear([lo, hi], [H - m.b, m.t]);
+  const ln = d3.line().x(d => x(d.wk)).y(d => y(d.pf)), la = d3.line().x(d => x(d.wk)).y(d => y(d.avg));
+  return `<svg class="fp" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Weekly scores">
+    ${y.ticks(4).map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" class="fp-grid"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end" class="fp-ax">${t}</text>`).join('')}
+    ${f.scores.map(s => `<text x="${x(s.wk)}" y="${H - 8}" text-anchor="middle" class="fp-ax">${s.wk}</text>`).join('')}
+    <path d="${la(f.scores)}" class="fp-avg"/><path d="${ln(f.scores)}" class="fp-line"/>
+    ${f.scores.map(s => `<circle cx="${x(s.wk)}" cy="${y(s.pf)}" r="4.5" class="fp-dot ${s.res}"/>`).join('')}</svg>
+    <div class="fp-leg"><span><i class="fp-dot W"></i>Win</span><span><i class="fp-dot L"></i>Loss</span><span><i class="fp-avg-k"></i>League average that week</span></div>`;
+}
+ARC.finger = () => mcGame('finger', 10, r => { const f = GM.fingerprint(r); return { answer: f.o, opts: f.opts, f,
+  why: () => `${esc(NICK(f.o))}, ${f.y}: "${esc(f.team)}". ${f.s.done ? `Finished ${ordinal(f.s.fin)}` : `${ordinal(f.s.seed)} seed, playoffs in progress`}. <button class="linkish" data-yr="${f.y}">Open ${f.y}</button>` }; },
+  q => `<h3 class="qz-q">Weekly scores, Week ${q.f.scores[0].wk} to Week ${q.f.scores[q.f.scores.length - 1].wk}</h3>${fpChart(q.f)}<p class="arc-how">Record ${rec(q.f.W, q.f.L, q.f.T)}. Season average ${q.f.avg.toFixed(1)}. Which manager was it? All four played that season.</p>`);
+ARC.window = () => mcGame('window', 10, r => { const w = GM.windowQ(r); if (!w) return null; const fmt = v => w.k === 'avg' ? v.toFixed(1) : w.k === 'pct' ? pct(v) : w.k === 'luck' ? sgn(v) : String(v);
+  return { answer: w.answer, opts: w.opts, w, why: () => `<div class="scroll"><table class="mini"><tbody>${w.table.slice(0, 5).map((t, i) => `<tr><td>${i + 1}</td><td class="l">${esc(NICK(t.o))}</td><td>${fmt(t[w.k])}</td><td class="dim">${rec(t.W, t.L, t.T)} in ${t.G}</td></tr>`).join('')}</tbody></table></div>` }; },
+  q => `<h3 class="qz-q">${q.w.from.y} Week ${q.w.from.wk} through ${q.w.to.y} Week ${q.w.to.wk}</h3><p class="arc-how">Regular season only, minimum 20 games in that stretch. Who had the <b>${esc(q.w.label)}</b>?</p>`);
+
+// ---------- Who Am I
+ARC.who = function () {
+  const rnd = GM.rng('who|' + Date.now()), rounds = 5, st = { i: 0, score: 0 };
+  let q = null, shown = 1, wrong = new Set(), over = false;
+  function next() { q = GM.whoAmI(rnd); shown = 1; wrong = new Set(); over = false; draw(); }
+  function draw() {
+    if (st.i >= rounds) { const best = Math.max(arcGet('best.who', 0), st.score); arcSet('best.who', best); arcStat(`${st.score}/${rounds * 5}`);
+      arcBody().innerHTML = arcEnd('who', true, `${st.score} pts`, '', null, `<p>Out of ${rounds * 5}. Your best: ${best}.</p>`); arcEndWire('who'); return; }
+    arcStat(`Round ${st.i + 1} of ${rounds} · ${st.score} pts`);
+    arcBody().innerHTML = `<p class="arc-how">Guess the manager. Right on clue 1 is worth 5 points, clue 2 is 4, and so on. A wrong guess reveals the next clue.</p>
+      <ol class="who-clues">${q.clues.slice(0, shown).map(c => `<li>${esc(c)}</li>`).join('')}</ol>
+      <div class="who-opts">${mgrsAlpha().map(o => `<button class="chip" data-o="${o}" ${over || wrong.has(o) ? 'disabled' : ''}>${esc(NICK(o))}</button>`).join('')}</div>
+      <div id="who-res" aria-live="polite"></div>`;
+    arcBody().querySelectorAll('.who-opts button').forEach(b => { if (wrong.has(+b.dataset.o)) b.classList.add('wrong'); if (over && +b.dataset.o === q.o) b.classList.add('right');
+      b.onclick = () => { if (over) return; const o = +b.dataset.o;
+        if (o === q.o) { const pts = 6 - shown; st.score += pts; over = true; draw(); $('#who-res').innerHTML = `<p class="pos"><b>${esc(NICK(o))}.</b> +${pts}</p><button class="btn" id="who-next">${st.i + 1 >= rounds ? 'See score' : 'Next manager'}</button>`; }
+        else { wrong.add(o); if (shown < 5) { shown++; draw(); } else { over = true; draw(); $('#who-res').innerHTML = `<p class="neg">Out of clues. It was <b>${esc(NICK(q.o))}</b>.</p><button class="btn" id="who-next">${st.i + 1 >= rounds ? 'See score' : 'Next manager'}</button>`; } }
+        const nb = $('#who-next'); if (nb) nb.onclick = () => { st.i++; next(); }; }; });
+  }
+  next();
+};
+
+// test hook: lets the browser tests use the same puzzle generators as the page
+window.__affl = { R, todayKey, get GM() { return GM; }, get D() { return D; }, nick: o => NICK(o) };
+
+// ---------- Higher or Lower
+ARC.hl = function () {
+  const tok = R.quiz.token, rnd = GM.rng('hl|' + Date.now()); let pair = GM.hlPair(rnd, null), streak = 0, lock = false;
+  function draw(reveal, ok) {
+    const best = arcGet('best.hl', 0), f = pair.st.f;
+    arcStat(`Streak ${streak} · Best ${best}`);
+    arcBody().innerHTML = `<p class="arc-how">Is the second number higher or lower than the first? Ties never come up.</p>
+      <div class="hl-row"><div class="hl-card"><span class="dim">${esc(pair.ta)}</span><b>${f(pair.va)}</b></div>
+      <div class="hl-card ${reveal ? (ok ? 'ok' : 'bad') : ''}"><span class="dim">${esc(pair.tb)}</span><b>${reveal ? f(pair.vb) : '?'}</b></div></div>
+      <div class="hl-btns"><button class="btn" data-h="1" ${reveal ? 'disabled' : ''}>Higher</button><button class="btn" data-h="0" ${reveal ? 'disabled' : ''}>Lower</button></div><div id="hl-res" aria-live="polite"></div>`;
+    arcBody().querySelectorAll('.hl-btns button').forEach(b => b.onclick = () => {
+      if (lock) return; lock = true; const ok = (b.dataset.h === '1') === (pair.vb > pair.va);
+      draw(true, ok);
+      if (ok) { streak++; arcSet('best.hl', Math.max(arcGet('best.hl', 0), streak)); arcStat(`Streak ${streak} · Best ${arcGet('best.hl', 0)}`); setTimeout(() => { if (tok !== R.quiz.token || !arcBody()) return; pair = GM.hlPair(rnd, pair); lock = false; draw(); }, 1100); }
+      else { $('#hl-res').innerHTML = `<p class="neg">Streak over at <b>${streak}</b>.</p><button class="btn" id="hl-again">Start a new streak</button>`; $('#hl-again').onclick = () => { streak = 0; lock = false; pair = GM.hlPair(rnd, null); draw(); }; }
+    });
+  }
+  draw();
+};
 
 // ======================= STEEZEPOT (separate competition) =======================
 let S = null;
@@ -3105,7 +3646,7 @@ const PAGE_GROUPS = [
   ['Seasons', [['seasons', 'Any year: standings, bracket, team stories'], ['weeks', 'Scoring by week, early vs late season'], ['games', 'Search every game ever played'], ['names', 'Every team name, ever']]],
   ['Managers', [['managers', 'Profiles, Elo, every season told'], ['compare', 'Two managers side by side; season time machine'], ['rivalries', 'Head-to-head grid and the best rivalries']]],
   ['Analytics', [['allplay', 'All-play and FFPI, the all-time power index'], ['luck', 'Who the schedule helped and hurt'], ['dives', 'Schedule swaps, clutch, Elo, seeds, moves']]],
-  ['Just for fun', [['quiz', 'Test your league knowledge'], ['steeze', 'The Steezepot in-season tournament']]],
+  ['Just for fun', [['quiz', 'Daily Timeline, Deep Dive and more league games'], ['comps', 'A superlative and an NFL player comp for every manager'], ['steeze', 'The Steezepot in-season tournament']]],
 ];
 const PAGE_DESC = Object.fromEntries(PAGE_GROUPS.flatMap(g => g[1]));
 (function () {

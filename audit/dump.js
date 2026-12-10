@@ -49,4 +49,23 @@ out.apWeeks = D.rows.filter(r => r.type === 'reg').map(r => [r.y, r.wk, N(r.o), 
 out.sz = { table: S.table.map(t => ({ t: t.t, mgr: t.mgr, years: t.years, W: t.W, L: t.L, T: t.T, PF: t.PF, PA: t.PA, gold: t.gold, silver: t.silver, bronze: t.bronze, sg: t.sgWins, avgPlace: +t.avgPlace.toFixed(6) })),
   standings: S.standings.map(st => [st.y, st.line.map(l => [l.t, l.W, l.L, l.PF, l.PA, l.KP, l.seed])]),
   place: S.place, h2h: Object.fromEntries(S.teams.flatMap(a => S.teams.map(b => [a + '|' + b, [S.h2h[a][b].W, S.h2h[a][b].L, S.h2h[a][b].T]]))) };
+out.sup = D.superlatives.map(x => [x.k, x.holders.map(N), x.pool.length ? x.pool[0].v : null, x.runnerUp ? x.runnerUp.v : null, x.pool.length]);
+// ---- Arcade puzzles (docs/games.js), sampled with fixed seeds
+{
+  const G = require(require('path').join(require('path').dirname(process.argv[2]), 'games.js')).make(D);
+  const K = (type, k) => type === 'mgr' ? N(k) : k;
+  out.arc = {};
+  out.arc.events = G.events.filter(e => e.src === 'affl').map(e => ({ kind: e.kind, y: e.y, type: e.type, wk: e.wk, date: e.date, text: e.text, fact: Object.fromEntries(Object.entries(e.fact).map(([k, v]) => [k, ['o', 'a', 'b', 'w'].includes(k) ? N(v) : v])) }));
+  out.arc.nfl = G.NFL.map(e => [e.date, e.text]);
+  out.arc.timelines = []; for (let i = 0; i < 400; i++) { const t = G.timeline('seed' + i); out.arc.timelines.push(t.cards.map(c => [c.src, c.kind || 'nfl', c.date, c.id])); }
+  out.arc.deep = G.usable.map(t => ({ id: t.id, p: t.id === 'beatpo' || t.id.startsWith('y') && t.id !== 'yseed1champ' && t.id !== 'ylowchamp' ? (t.p == null ? null : N(t.p)) : t.p, type: t.type, q: t.q, answers: G.depthsOf(t.ans).map(a => [K(t.type, a.k), a.c, a.depth]) }));
+  out.arc.dailyDeep = []; for (let i = 0; i < 100; i++) out.arc.dailyDeep.push(G.deepDive('seed' + i).map(p => p.q));
+  const r = G.rng('audit');
+  out.arc.finger = []; for (let i = 0; i < 300; i++) { const f = G.fingerprint(r); out.arc.finger.push([f.y, N(f.o), f.scores.map(x => x.pf), f.W, f.L, f.T, +f.avg.toFixed(6), f.opts.map(N)]); }
+  out.arc.windows = []; for (let i = 0; i < 300; i++) { const w = G.windowQ(r); if (w) out.arc.windows.push([w.from.y, w.from.wk, w.to.y, w.to.wk, w.k, N(w.answer), w.table.map(x => [N(x.o), x.G, x.W, x.L, x.T, +x[w.k].toFixed(6)]), w.opts.map(N)]); }
+  out.arc.hl = []; let prev = null; for (let i = 0; i < 500; i++) { const h = G.hlPair(r, i % 7 ? prev : null); out.arc.hl.push([h.k, h.a.y, N(h.a.o), h.va, h.b.y, N(h.b.o), h.vb]); prev = h; }
+  out.arc.who = []; for (let i = 0; i < 300; i++) { const w = G.whoAmI(r); out.arc.who.push([N(w.o), w.nameYear, w.clues]); }
+  out.arc.grids = []; for (let i = 0; i < 300; i++) { const g = G.grid('seed' + i); out.arc.grids.push(g ? [g.rows.map(x => x.k), g.cols.map(x => x.k), g.cells.map(c => c.map(N))] : null); }
+  out.arc.crit = Object.fromEntries(Object.entries(G.critSet).map(([k, v]) => [k, [...v].map(N).sort()]));
+}
 console.log(JSON.stringify(out));

@@ -364,7 +364,7 @@ for k, x in X.items():
     if not x['done']: x['score'] = None; continue
     dp = {m: prank([X[j][m] for j in dn], x[m]) for m in ('ap', 'ppg', 'pct', 'diff', 'late')}
     pp = prank([X[j]['poppg'] for j in dn if X[j]['poppg'] is not None], x['poppg']) if x['poppg'] is not None else 0
-    x['score'] = 100 * (.22 * dp['ap'] + .18 * dp['ppg'] + .15 * dp['pct'] + .05 * dp['diff'] + .05 * dp['late'] + .28 * [0, .15, .35, .55, .75, 1][x['band']] + .07 * pp)
+    x['score'] = 100 * (.18 * dp['ap'] + .14 * dp['ppg'] + .12 * dp['pct'] + .04 * dp['diff'] + .04 * dp['late'] + .40 * [0, .1, .25, .4, .55, 1][x['band']] + .08 * pp)
 jx = {(r[0], r[1]): r for r in J['seasonX']}
 for k, x in X.items():
     r = jx[k]
@@ -523,7 +523,7 @@ for o in owners:
     v = 0
     for s in ds:
         k = (s['y'], o)
-        v += [0, 1, 2, 3.5, 6, 10][X[k]['band']] + (1.5 if s['seed'] == 1 else 0) + (1.5 if s['PF'] == pfmax[s['y']] else 0) + 8 * (X[k]['ap'] - .5)
+        v += [0, 1, 2, 3.5, 6, 18][X[k]['band']] + (1.5 if s['seed'] == 1 else 0) + (1.5 if s['PF'] == pfmax[s['y']] else 0) + 8 * (X[k]['ap'] - .5)
     leg[o] = (v, len(ds))
 eq('legacy members', sorted(r[0] for r in J['legacy']), sorted(leg))
 for r in J['legacy']: eq(f'legacy {r[0]}', r[1:], list(leg[r[0]]))
@@ -589,6 +589,237 @@ apg = collections.defaultdict(lambda: [0, 0, 0])
 for y_, w_, o_, a1, a2, a3 in J['apWeeks']:
     lst = week[(y_, w_)]; me = [r for r in lst if r['o'] == o_][0]
     eq(f'week all-play {y_} {w_} {o_}', [a1, a2, a3], [sum(me['pf'] > x['pf'] for x in lst), sum(me['pf'] < x['pf'] for x in lst), sum(me['pf'] == x['pf'] for x in lst) - 1])
+
+# ---------------- superlatives: each holder must be the unique #1 under the stated rule ----------------
+def wlt(rs): return [sum(r['res'] == 'W' for r in rs), sum(r['res'] == 'L' for r in rs), sum(r['res'] == 'T' for r in rs)]
+def pctr(rs):
+    w, l, t = wlt(rs); return (w + t / 2) / (w + l + t) if w + l + t else None
+nseas = {o: len([s for s in seasons if s['o'] == o]) for o in owners}
+SP = {}
+for o in owners:
+    ss = sorted([s for s in seasons if s['o'] == o], key=lambda s: s['y'])
+    R_ = [r for r in reg if r['o'] == o]
+    W = sum(s['W'] for s in ss); L = sum(s['L'] for s in ss); T = sum(s['T'] for s in ss)
+    e_, m_, l_ = pctr([r for r in R_ if r['w'] <= 4]), pctr([r for r in R_ if 5 <= r['w'] <= 9]), pctr([r for r in R_ if r['w'] >= 10])
+    adj = [r['pf'] * ravg / lppg[r['y']] for r in R_]
+    po = [r for r in rows if r['o'] == o and r['t'] == 'po']; pw, pl, pt = wlt(po)
+    nfin = sum(1 for g in finals if o in (g['wo'], g['lo'])); ntit = sum(1 for s in ss if s['fin'] == 1)
+    cl = [r for r in rows if r['o'] == o and r['t'] != 'cons' and abs(r['pf'] - r['pa']) < 5]
+    semis = [s for s in ss if s['fin'] is not None and s['fin'] <= 4]
+    runs = [r[1] - r[0] + 1 for oo, r in po_runs if oo == o]
+    last = ss[-1]
+    SP[o] = dict(n=len(ss), pct=(W + T / 2) / (W + L + T), fade=e_ - l_, late=l_, gap=max(e_, m_, l_) - min(e_, m_, l_),
+        cv=statistics.stdev(adj) / statistics.mean(adj), rng=max(r['pf'] for r in R_) - min(r['pf'] for r in R_),
+        hiAll=max(r['pf'] for r in rows if r['o'] == o and r['t'] != 'cons'), tie=T / (W + L + T), finals=nfin, titles=ntit,
+        poG=pw + pl + pt, poPct=(pw + pt / 2) / (pw + pl + pt) if po else None,
+        poApps=len({r['y'] for r in po} | {s['y'] for s in ss if s.get('clinch') in ('bye', 'po')}),
+        streak=max(runs) if runs else 0, closeG=len(cl), closePct=pctr(cl),
+        luck=sum(luck[(s['y'], o)] for s in ss), ffpi=100 * statistics.mean(pr_reg[i] for i, (r, v) in enumerate(ff_reg) if r['o'] == o),
+        semiSeed=max((s['seed'] for s in semis), default=None),
+        mic=last['y'] if (o not in active and last['fin'] == 1) else None,
+        debut=ss[0]['y'] if (ss[0]['y'] > years[0] and ss[0]['fin'] == 1) else None)
+RULES = {
+    'resume': (lambda x: True, lambda x: x['pct']), 'september': (lambda x: x['n'] >= 2, lambda x: x['fade']),
+    'december': (lambda x: x['n'] >= 2, lambda x: x['late']), 'bridesmaid': (lambda x: x['titles'] == 0 and x['finals'] > 0, lambda x: x['finals']),
+    'bigone': (lambda x: True, lambda x: x['hiAll']), 'biggame': (lambda x: x['poG'] >= 5, lambda x: x['poPct']),
+    'invited': (lambda x: x['finals'] == 0, lambda x: x['poApps']), 'ties': (lambda x: x['n'] >= 2, lambda x: x['tie']),
+    'january': (lambda x: True, lambda x: (x['finals'], sum(1 for r in rows if r['t'] == 'po' and r['res'] == 'W' and r['o'] == x['o']))),
+    'cruise': (lambda x: x['n'] >= 5, lambda x: -x['gap']), 'cinderella': (lambda x: x['semiSeed'] is not None, lambda x: x['semiSeed']),
+    'micdrop': (lambda x: x['mic'] is not None, lambda x: x['mic']), 'oneanddone': (lambda x: x['poG'] >= 10, lambda x: -x['poPct']),
+    'boombust': (lambda x: x['n'] >= 5, lambda x: x['cv']), 'steady': (lambda x: x['n'] >= 3, lambda x: -x['rng']),
+    'streak': (lambda x: True, lambda x: x['streak']), 'goneTooSoon': (lambda x: x['n'] <= 3, lambda x: x['ffpi']),
+    'rookie': (lambda x: x['debut'] is not None, lambda x: -x['debut']), 'horseshoe': (lambda x: True, lambda x: x['luck']),
+    'icewater': (lambda x: x['closeG'] >= 10, lambda x: x['closePct']), 'regking': (lambda x: x['n'] >= 2, lambda x: x['pct']),
+    'snakebit': (lambda x: x['n'] >= 2, lambda x: -x['luck'] / x['n']),
+}
+for o in SP: SP[o]['o'] = o
+js_sup = {x[0]: x for x in J['sup']}
+eq('superlative categories', sorted(js_sup), sorted(RULES))
+held = collections.Counter()
+for k, (ok, val) in RULES.items():
+    pool = [(val(SP[o]), o) for o in owners if ok(SP[o])]
+    top = max(v for v, o in pool)
+    hold = sorted(o for v, o in pool if v == top or (not isinstance(v, tuple) and abs(v - top) < 1e-9))
+    eq(f'sup holders {k}', sorted(js_sup[k][1]), hold)
+    eq(f'sup pool size {k}', js_sup[k][4], len(pool))
+    if not isinstance(top, tuple): eq(f'sup value {k}', js_sup[k][2], top, 1e-6)
+    for o in hold: held[o] += 1
+eq('every manager holds a superlative', sorted(o for o in owners if held[o] == 0), [])
+
+# ---------------- Arcade: every puzzle fact re-derived from the clean data ----------------
+import datetime as _dt
+A_ = J['arc']; NK = C['nick']
+nk_ = lambda o: NK[o]
+regwk = {y: max(r['w'] for r in reg if r['y'] == y) for y in years}
+def wk1(y):
+    d = _dt.date(y, 9, 1)
+    while d.weekday() != 0: d += _dt.timedelta(days=1)
+    return d + _dt.timedelta(days=6)
+def ldate(y, t, w): return (wk1(y) + _dt.timedelta(days=7 * ((w if t == 'reg' else regwk[y] + w) - 1))).isoformat()
+seasons_by_y = collections.defaultdict(list)
+for s_ in seasons: seasons_by_y[s_['y']].append(s_)
+first_y = {o: min(s_['y'] for s_ in seasons if s_['o'] == o) for o in owners}
+import re as _re
+kinds = collections.Counter()
+for e in A_['events']:
+    kinds[e['kind']] += 1; y_, f_ = e['y'], e['fact']
+    eq(f"event date {e['kind']} {y_} {e['wk']}", e['date'], ldate(y_, e['type'], e['wk']))
+    eq(f"event text has no year {e['text']}", bool(_re.search(r'(19|20)\d\d', e['text'])), False)
+    k = e['kind']
+    if k == 'title':
+        g = [g for g in finals if g['y'] == y_][0]
+        eq(f'event title {y_}', [f_['o'], f_['ws'], f_['ls']], [g['wo'], g['ws'], g['ls']]); eq(f'event title fin {y_}', S[(y_, f_['o'])]['fin'], 1)
+        assert nk_(g['wo']) in e['text'] and nk_(g['lo']) in e['text'] and S[(y_, g['wo'])]['team'] in e['text']
+    elif k == 'last':
+        s_ = S[(y_, f_['o'])]; eq(f'event last {y_}', s_['fin'], s_['n']); eq(f'event last wk {y_}', e['wk'], regwk[y_])
+        assert f"{s_['W']}-{s_['L']}" in e['text']
+    elif k == 'seed1':
+        eq(f'event seed1 {y_}', S[(y_, f_['o'])]['seed'], 1); eq(f'event seed1 wk {y_}', e['wk'], regwk[y_])
+    elif k in ('high', 'low'):
+        yr = [r for r in reg if r['y'] == y_]; v = (max if k == 'high' else min)(r['pf'] for r in yr)
+        hit = [r for r in yr if r['pf'] == v]
+        eq(f'event {k} {y_}', [len(hit), hit[0]['o'], hit[0]['w'], v], [1, f_['o'], e['wk'], f_['pf']])
+    elif k == 'blowout':
+        yg = [g for g in games if g['y'] == y_ and g['t'] == 'reg']; m = max(g['ws'] - g['ls'] for g in yg); hit = [g for g in yg if g['ws'] - g['ls'] == m]
+        eq(f'event blowout {y_}', [len(hit), hit[0]['wo'], hit[0]['w'], m], [1, f_['w'], e['wk'], f_['margin']])
+    elif k == 'debut':
+        eq(f'event debut {y_}', [first_y[f_['o']], e['wk']], [y_, 1]); assert y_ > years[0]
+    elif k == 'name':
+        r1 = [g for g in games if g['y'] == y_ and g['t'] == 'reg' and g['w'] == 1 and f_['o'] in (g['wo'], g['lo'])][0]
+        eq(f'event name {y_} {f_["o"]}', f_['team'], r1['wt'] if r1['wo'] == f_['o'] else r1['lt'])
+    elif k == 'tie':
+        hit = [r for r in reg if r['y'] == y_ and r['w'] == e['wk'] and r['res'] == 'T' and r['o'] == f_['a'] and r['opp'] == f_['b']]
+        eq(f'event tie {y_} {e["wk"]}', [len(hit), hit[0]['pf'] if hit else None], [1, f_['s']])
+    elif k == 'streak':
+        eq('event streak', [f_['o'], f_['len']], [J['streakWin'][0][0], J['streakWin'][0][1]]); assert J['streakWin'][1][1] < f_['len']
+    elif k == 'record':
+        # this score beat every earlier non-consolation score
+        key = lambda g: (ldate(g['y'], g['t'], g['w']),)
+        mine = [g for g in games if g['t'] != 'cons' and g['y'] == y_ and g['t'] == e['type'] and g['w'] == e['wk'] and g['wo'] == f_['o'] and g['ws'] == f_['pf']]
+        prior = [max(g['ws'], g['ls']) for g in games if g['t'] != 'cons' and ldate(g['y'], g['t'], g['w']) < e['date']]
+        eq(f'event record {y_} {e["wk"]}', [len(mine), f_['pf'] > max(prior), f_['prev'] == max(prior)], [1, True, True])
+        eq(f'event record same week {y_}', max(max(g['ws'], g['ls']) for g in games if g['t'] != 'cons' and ldate(g['y'], g['t'], g['w']) == e['date']), f_['pf'])
+    elif k == 'upset':
+        top = [s_ for s_ in seasons if s_['y'] == y_ and s_['seed'] == 1][0]
+        pg = sorted([g for g in games if g['y'] == y_ and g['t'] == 'po' and top['o'] in (g['wo'], g['lo'])], key=lambda g: g['w'])[0]
+        eq(f'event upset {y_}', [pg['lo'], pg['wo'], pg['w']], [top['o'], f_['w'], e['wk']]); eq(f'event upset o {y_}', f_['o'], top['o'])
+    else: fails.append(('unknown event kind', k, None))
+# expected counts: one title and last per completed season, one #1 seed per season, every team name
+eq('events titles', kinds['title'], len({s_['y'] for s_ in done})); eq('events lasts', kinds['last'], len({s_['y'] for s_ in done})); eq('events seed1', kinds['seed1'], len(years))
+eq('events debuts', kinds['debut'], len([o for o in owners if first_y[o] > years[0]]))
+eq('events ties', kinds['tie'], sum(1 for r in reg if r['res'] == 'T') // 2)
+nfl_dates = [_dt.date.fromisoformat(d) for d, t in A_['nfl']]
+eq('nfl events in order', nfl_dates, sorted(nfl_dates))
+for cards in A_['timelines']:
+    ds = [_dt.date.fromisoformat(c[2]) for c in cards]
+    eq('timeline size', len(cards), 9); eq('timeline distinct', len({c[3] for c in cards}), 9)
+    eq('timeline spacing', min(abs((a - b).days) for i, a in enumerate(ds) for b in ds[i + 1:]) >= 45, True)
+    eq('timeline mix', [sum(c[0] == 'nfl' for c in cards) >= 2, sum(c[0] == 'affl' for c in cards) >= 4], [True, True])
+    eq('timeline caps', max(collections.Counter(c[1] for c in cards if c[0] == 'affl' and c[1] != 'title').values()), 1)
+# Deep Dive: rebuild every prompt's answer set and depth
+nfin = {o: sum(1 for g in finals if o in (g['wo'], g['lo'])) for o in owners}
+def made2(s_): return made(s_)
+cnt = lambda it: collections.Counter(it)
+def deep_truth(t):
+    i, p_ = t['id'], t['p']
+    if i == 'title': return cnt(s_['o'] for s_ in done if s_['fin'] == 1)
+    if i == 'last': return cnt(s_['o'] for s_ in done if s_['fin'] == s_['n'])
+    if i == 'final': return {o: nfin[o] for o in owners if nfin[o]}
+    if i == 'seed1': return cnt(s_['o'] for s_ in seasons if s_['seed'] == 1)
+    if i == 'pfc': return cnt(s_['o'] for s_ in seasons if s_['PF'] == max(x['PF'] for x in seasons if x['y'] == s_['y']))
+    if i == 'hi': return cnt(r['o'] for r in reg if r['pf'] >= p_)
+    if i == 'lo': return cnt(r['o'] for r in reg if r['pf'] < p_)
+    if i == 'hiloss': return cnt(r['o'] for r in rows if r['t'] != 'cons' and r['res'] == 'L' and r['pf'] >= p_)
+    if i == 'lowin': return cnt(r['o'] for r in rows if r['t'] != 'cons' and r['res'] == 'W' and r['pf'] < p_)
+    if i == 'tie': return {o: SP[o]['tie'] * sum(s_['W'] + s_['L'] + s_['T'] for s_ in seasons if s_['o'] == o) for o in owners if SP[o]['tie'] > 0}
+    if i == 'tenw': return cnt(s_['o'] for s_ in seasons if s_['W'] >= 10)
+    if i == 'played': return {s_['o']: nseas[s_['o']] for s_ in seasons if s_['y'] == p_}
+    if i == 'madepo': return {s_['o']: SP[s_['o']]['poApps'] for s_ in seasons if s_['y'] == p_ and made(s_)}
+    if i == 'beatpo': return cnt(r['o'] for r in rows if r['t'] == 'po' and r['res'] == 'W' and r['opp'] == p_)
+    if i == 'yseed1champ': return {s_['y']: 1 for s_ in done if s_['fin'] == 1 and s_['seed'] == 1}
+    if i == 'ylowchamp': return {s_['y']: 1 for s_ in done if s_['fin'] == 1 and s_['seed'] >= 5}
+    if i == 'ytop3': return {s_['y']: 4 - s_['fin'] for s_ in done if s_['o'] == p_ and s_['fin'] <= 3}
+    if i == 'ymiss': return {s_['y']: 1 for s_ in seasons if s_['o'] == p_ and not made(s_) and (s_['fin'] is not None or s_.get('clinch') == 'out')}
+    raise Exception(i)
+for t in A_['deep']:
+    tr = deep_truth(t); n = len(tr)
+    order = sorted(tr.items(), key=lambda kv: (-kv[1], str(kv[0])))
+    want = []
+    for k_, c_ in order:
+        above = sum(1 for v in tr.values() if v > c_); same = sum(1 for v in tr.values() if v == c_)
+        want.append([k_, round(c_, 6), 1000 if n == 1 else round(300 + 700 * (above + (same - 1) / 2) / (n - 1) + 1e-9)])
+    got = sorted([[a[0], round(a[1], 6), a[2]] for a in t['answers']], key=lambda x: str(x[0])); want = sorted(want, key=lambda x: str(x[0]))
+    eq(f"deep {t['q']}", got, want)
+for dd in A_['dailyDeep']: eq('deep daily size', [len(dd), len(set(dd))], [7, 7])
+# Season fingerprint
+for y_, o_, sc_, W_, L_, T_, avg_, opts_ in A_['finger']:
+    rs = sorted([r for r in reg if r['y'] == y_ and r['o'] == o_], key=lambda r: r['w'])
+    eq(f'finger {y_} {o_}', [sc_, [W_, L_, T_], avg_], [[r['pf'] for r in rs], wlt(rs), round(statistics.mean(r['pf'] for r in rs), 6)])
+    eq(f'finger opts {y_} {o_}', [o_ in opts_, len(set(opts_)), all((y_, x) in S for x in opts_)], [True, 4, True])
+# Time machine windows
+apw_ = {}
+for k_, lst in week.items():
+    for r in lst: apw_[(r['y'], r['w'], r['o'])] = (sum(r['pf'] > x['pf'] for x in lst) + 0.5 * (sum(r['pf'] == x['pf'] for x in lst) - 1)) / (len(lst) - 1)
+for y1, w1, y2, w2, k_, ans, table, opts_ in A_['windows']:
+    rs = [r for r in reg if (y1, w1) <= (r['y'], r['w']) <= (y2, w2)]
+    st = {}
+    for o in {r['o'] for r in rs}:
+        x = [r for r in rs if r['o'] == o]; w, l, t = wlt(x)
+        if len(x) < 20: continue
+        st[o] = {'G': len(x), 'W': w, 'L': l, 'T': t, 'avg': statistics.mean(r['pf'] for r in x), 'pct': (w + t / 2) / len(x), 'wins': w + t / 2, 'luck': w + t / 2 - sum(apw_[(r['y'], r['w'], o)] for r in x)}
+    best = max(st.values(), key=lambda v: v[k_])
+    top = [o for o in st if st[o][k_] == best[k_]]
+    eq(f'window {y1}/{w1}-{y2}/{w2} {k_}', [ans, len(top)], [top[0], 1])
+    eq(f'window table {y1}/{w1}', sorted([row[0], row[1], row[2], row[3], row[4], round(row[5], 4)] for row in table), sorted([o, v['G'], v['W'], v['L'], v['T'], round(v[k_], 4)] for o, v in st.items()))
+    eq(f'window opts {y1}/{w1}', [ans in opts_, len(set(opts_)), all(x in st for x in opts_)], [True, 4, True])
+# Higher or lower
+def hlv(k_, y_, o_):
+    s_ = S[(y_, o_)]
+    if k_ == 'PF': return s_['PF']
+    if k_ == 'W': return s_['W']
+    if k_ == 'ap': a = ap[(y_, o_)]; return round((a[0] + a[2] / 2) / (a[0] + a[1] + a[2]), 3)
+    if k_ == 'hi': return max(r['pf'] for r in reg if r['y'] == y_ and r['o'] == o_)
+for k_, ya, oa, va, yb, ob, vb in A_['hl']:
+    eq(f'hl {k_} {ya} {oa}', [va, vb], [hlv(k_, ya, oa), hlv(k_, yb, ob)]); eq('hl differs', va != vb, True)
+# Who am I
+for o_, ny, clues in A_['who']:
+    ss = sorted([s_ for s_ in seasons if s_['o'] == o_], key=lambda s_: s_['y']); R_ = [r for r in reg if r['o'] == o_]
+    hi_ = max(R_, key=lambda r: (r['pf'], -r['y'], -r['w']))
+    W_ = sum(s_['W'] for s_ in ss); L_ = sum(s_['L'] for s_ in ss); T_ = sum(s_['T'] for s_ in ss)
+    tit = [s_ for s_ in ss if s_['fin'] == 1]; lst = [s_ for s_ in ss if s_['fin'] == s_['n']]
+    best = min(s_['fin'] for s_ in ss if s_['fin'] is not None)
+    c1 = f"Played {len(ss)} seasons" + ('' if ss[0]['y'] == ss[-1]['y'] else f" between {ss[0]['y']} and {ss[-1]['y']}") + f", with {SP[o_]['poApps']} playoff trips."
+    c2 = f"Career regular-season record: {W_}-{L_}" + (f"-{T_}" if T_ else '') + '.'
+    c3 = (f"{len(tit)} title{'s' if len(tit) > 1 else ''}, {len(lst)} last-place finish{'' if len(lst) == 1 else 'es'}." if tit else f"No titles. Best finish: {best}{({1: 'st', 2: 'nd', 3: 'rd'}).get(best, 'th')}.")
+    c4 = f"Career-high score: {int(hi_['pf'])}, in {hi_['y']} Week {hi_['w']}."
+    team = [g for g in games if g['y'] == ny and o_ in (g['wo'], g['lo'])]
+    eq(f'who clues {o_}', clues[:4], [c1, c2, c3, c4]); eq(f'who team {o_} {ny}', clues[4], f'In {ny} the team was called "{S[(ny, o_)]["team"]}".')
+    eq(f'who n {o_}', len(ss) >= 3, True); eq(f'who high unique {o_}', sum(1 for r in R_ if r['pf'] == hi_['pf']), 1)
+# League grid criteria and puzzles
+lastY = years[-1]
+CR = {'title': lambda o: SP[o]['titles'] > 0, 'notitle': lambda o: SP[o]['titles'] == 0, 'last': lambda o: any(s_['fin'] == s_['n'] for s_ in seasons if s_['o'] == o),
+      'og': lambda o: first_y[o] == years[0], 'active': lambda o: o in active, 'ten': lambda o: nseas[o] >= 10,
+      'h160': lambda o: any(r['pf'] >= 160 for r in rows if r['o'] == o and r['t'] != 'cons'), 'final': lambda o: nfin[o] > 0,
+      'seed1': lambda o: any(s_['seed'] == 1 for s_ in seasons if s_['o'] == o), 'pfc': lambda o: any(s_['PF'] == max(x['PF'] for x in seasons if x['y'] == s_['y']) for s_ in seasons if s_['o'] == o),
+      'win': lambda o: sum(s_['W'] for s_ in seasons if s_['o'] == o) > sum(s_['L'] for s_ in seasons if s_['o'] == o), 'tenw': lambda o: any(s_['W'] >= 10 for s_ in seasons if s_['o'] == o),
+      'tie': lambda o: any(s_['T'] > 0 for s_ in seasons if s_['o'] == o), 'u50': lambda o: any(r['pf'] < 50 for r in rows if r['o'] == o and r['t'] != 'cons')}
+for k_, f_ in CR.items(): eq(f'grid crit {k_}', A_['crit'][k_], sorted(o for o in owners if f_(o)))
+def can_match(cells):
+    m = {}
+    def tryc(i, seen):
+        for o in cells[i]:
+            if o in seen: continue
+            seen.add(o)
+            if o not in m or tryc(m[o], seen): m[o] = i; return True
+        return False
+    return all(tryc(i, set()) for i in range(len(cells)))
+for g_ in A_['grids']:
+    eq('grid generated', g_ is not None, True)
+    if not g_: continue
+    rk, ck, cells = g_
+    eq('grid six criteria', len(set(rk + ck)), 6)
+    want = [sorted(o for o in owners if CR[a](o) and CR[b](o)) for a in rk for b in ck]
+    eq(f'grid cells {rk} {ck}', [sorted(c) for c in cells], want); eq('grid solvable', can_match(want), True); eq('grid no empty cell', min(len(c) for c in want) > 0, True)
 print(f'{checks} checks, {len(fails)} failures')
 for f in fails[:40]: print('FAIL', f)
 live = sorted({s['y'] for s in seasons if s['fin'] is None})

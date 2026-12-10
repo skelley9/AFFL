@@ -19,11 +19,11 @@ async def main():
                     await route.fulfill(path=f'{SITE}/{f}')
                 else: await route.abort()
             await pg.route('**/*', handle)
-            views = ['top','compare','weeks','awards','names','quiz','steeze','overview','managers','rivalries','allplay','luck','dives','records','seasons','games','standings'] if name=='desk' else ['top','steeze','compare','quiz','awards']
+            views = ['top','compare','weeks','awards','names','quiz','quiz/timeline','quiz/deep','quiz/grid','comps','steeze','overview','managers','rivalries','allplay','luck','dives','records','seasons','games','standings'] if name=='desk' else ['top','steeze','compare','quiz','quiz/timeline','quiz/grid','comps','awards']
             for v in views:
                 await pg.goto(f'http://site/index.html#{v}')
                 await pg.wait_for_timeout(500)
-                await pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), f'{name}-{v}.png'), full_page=True)
+                await pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), f'{name}-{v.replace("/", "-")}.png'), full_page=True)
             await ctx.close()
         print('ERRORS', errs)
         await b.close()

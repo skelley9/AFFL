@@ -17,7 +17,7 @@ async def main():
             else: await route.abort()
         await pg.route('**/*', handle)
         await pg.goto('http://site/index.html#overview'); await pg.wait_for_timeout(400)
-        for v in ['overview','top','standings','managers','compare','rivalries','allplay','luck','dives','weeks','awards','records','seasons','names','quiz','games','steeze']:
+        for v in ['overview','top','standings','managers','compare','rivalries','allplay','luck','dives','weeks','awards','records','seasons','names','quiz','comps','games','steeze']:
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250)
         # compare: every pair against Skell, then swap
         await pg.evaluate("location.hash='compare'"); await pg.wait_for_timeout(200)
@@ -36,7 +36,7 @@ async def main():
         await pg.fill('#nm-q', 'goodnight'); n1 = await pg.eval_on_selector_all('#nm-table tbody tr', 'e => e.length')
         await pg.fill('#nm-q', ''); await pg.select_option('#nm-own', index=3)
         # quiz: play 5 full rounds answering the first option
-        await pg.evaluate("location.hash='quiz'"); await pg.wait_for_timeout(200)
+        await pg.evaluate("location.hash='quiz/classic'"); await pg.wait_for_timeout(200)
         rounds = 0
         for _ in range(5):
             for q in range(10):
@@ -187,7 +187,7 @@ async def main():
         # navigation: all-pages menu, section bar, section search
         await pg.click('#menu-btn'); await pg.wait_for_timeout(80)
         n = await pg.eval_on_selector_all('#menu-panel a', 'e => e.length')
-        if n != 17: errs.append(f'menu lists {n} pages, want 17')
+        if n != 18: errs.append(f'menu lists {n} pages, want 18')
         await pg.click('#menu-panel a[href="#luck"]'); await pg.wait_for_timeout(300)
         if not (await pg.evaluate("document.getElementById('menu-panel').hidden && location.hash==='#luck'")): errs.append('menu did not navigate and close')
         await pg.evaluate("location.hash='allplay'"); await pg.wait_for_timeout(400)
@@ -195,12 +195,86 @@ async def main():
         if tn < 5: errs.append(f'allplay section bar has {tn} chips')
         await pg.fill('#jump', 'time machine'); await pg.wait_for_timeout(120); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(400)
         if not (await pg.evaluate("location.hash.startsWith('#compare')")): errs.append('section search did not open compare: ' + await pg.evaluate('location.hash'))
-        await pg.evaluate("location.hash='quiz'"); await pg.wait_for_timeout(200)
+        # ---------- Arcade: play the three dailies perfectly, using the page's own generators as the answer key
+        await pg.evaluate("localStorage.removeItem('affl-arcade')")
+        await pg.evaluate("location.hash='quiz'"); await pg.wait_for_timeout(300)
+        n = await pg.eval_on_selector_all('#arc-hub .arc-card', 'e => e.length')
+        if n != 8: errs.append(f'arcade hub shows {n} games')
+        await pg.click('.arc-card[data-g="timeline"]'); await pg.wait_for_timeout(200)
+        slots = await pg.evaluate("""(() => { const c = __affl.GM.timeline(__affl.todayKey()).cards; const placed = [c[0]]; const out = [];
+            for (let i = 1; i < c.length; i++) { const k = placed.filter(p => p.t < c[i].t).length; out.push(k); placed.splice(k, 0, c[i]); } return out; })()""")
+        for k in slots:
+            await pg.click(f'.tl-slot button[data-k="{k}"]'); await pg.wait_for_timeout(40); await scan('timeline')
+        if (await pg.inner_text('.arc-end b')) != '8/8': errs.append('perfect timeline did not score 8/8')
+        whens = await pg.eval_on_selector_all('.tl-card', 'els => els.length')
+        if whens != 9: errs.append(f'timeline shows {whens} cards at the end')
+        await pg.click('#arc-hub-btn'); await pg.wait_for_timeout(150)
+        await pg.click('.arc-card[data-g="deep"]'); await pg.wait_for_timeout(200)
+        want = await pg.evaluate("__affl.GM.deepDive(__affl.todayKey()).reduce((a, p) => a + Math.max(...p.answers.map(x => x.depth)), 0)")
+        for i in range(7):
+            best = await pg.evaluate("""(() => { const q = document.querySelector('.dd-q').textContent; const p = __affl.GM.deepDive(__affl.todayKey()).find(p => p.q === q);
+                const a = p.answers.slice().sort((x, y) => y.depth - x.depth)[0]; return p.type === 'mgr' ? __affl.nick(a.k) : String(a.k); })()""")
+            await pg.fill('#dd-in', best); await pg.press('#dd-in', 'Enter'); await pg.wait_for_timeout(60); await scan('deep dive')
+            await pg.click('#dd-next'); await pg.wait_for_timeout(60)
+        got = await pg.inner_text('.arc-end b')
+        if got.replace(',', '') != f'{want} m': errs.append(f'perfect deep dive scored {got}, expected {want} m')
+        await pg.click('#arc-hub-btn'); await pg.wait_for_timeout(150)
+        await pg.click('.arc-card[data-g="grid"]'); await pg.wait_for_timeout(200)
+        plan = await pg.evaluate("""(() => { const g = __affl.GM.grid(__affl.todayKey()), m = new Map();
+            const tryC = (i, seen) => { for (const o of g.cells[i]) { if (seen.has(o)) continue; seen.add(o); if (!m.has(o) || tryC(m.get(o), seen)) { m.set(o, i); return true; } } return false; };
+            g.cells.forEach((c, i) => tryC(i, new Set())); const out = []; m.forEach((i, o) => { out[i] = o; }); return out; })()""")
+        for i, o in enumerate(plan):
+            await pg.click(f'.lg-cell[data-n="{i}"]'); await pg.wait_for_timeout(40); await pg.click(f'.sheet-list button[data-o="{o}"]'); await pg.wait_for_timeout(40)
+        if (await pg.inner_text('.arc-end b')) != '9/9': errs.append('perfect grid did not score 9/9')
+        await scan('grid')
+        # daily results survive a reload
+        await pg.reload(); await pg.wait_for_timeout(500); await pg.evaluate("location.hash='quiz'"); await pg.wait_for_timeout(300)
+        hub = await pg.inner_text('#arc-hub')
+        if 'Today: 8/8' not in hub or '9/9' not in hub: errs.append('daily results not saved: ' + hub[:200])
+        await pg.evaluate("location.hash='quiz/timeline'"); await pg.wait_for_timeout(250)
+        if (await pg.inner_text('.arc-end b')) != '8/8': errs.append('saved timeline did not reopen finished')
+        # practice rounds and the other games, with text scans
+        for i in range(30):
+            await pg.evaluate("location.hash='quiz'"); await pg.wait_for_timeout(60)
+            await pg.evaluate("__affl.R.quiz.open('timeline', 'p' + Math.random())"); await pg.wait_for_timeout(40)
+            for k in range(8):
+                await pg.click('.tl-slot button >> nth=-1'); await pg.wait_for_timeout(10)
+            await scan('timeline practice')
+        for gid in ['finger', 'window']:
+            for rnd in range(3):
+                await pg.evaluate(f"__affl.R.quiz.open('{gid}')"); await pg.wait_for_timeout(80)
+                for q in range(10):
+                    await pg.click('.qz-opt >> nth=1'); await pg.wait_for_timeout(15); await scan(gid); await pg.click('#mc-next'); await pg.wait_for_timeout(15)
+                if not await pg.query_selector('.arc-end'): errs.append(f'{gid} did not finish')
+        await pg.evaluate("__affl.R.quiz.open('who')"); await pg.wait_for_timeout(80)
+        for r in range(5):
+            for k in range(6):
+                nb = await pg.query_selector('#who-next')
+                if nb: await nb.click(); await pg.wait_for_timeout(30); break
+                await pg.click('.who-opts button:not([disabled]) >> nth=-1'); await pg.wait_for_timeout(20); await scan('who')
+        if not await pg.query_selector('.arc-end'): errs.append('who am i did not finish')
+        await pg.evaluate("__affl.R.quiz.open('hl')"); await pg.wait_for_timeout(80)
+        for k in range(12):
+            if await pg.query_selector('#hl-again'): await pg.click('#hl-again'); await pg.wait_for_timeout(40)
+            await pg.click('.hl-btns button >> nth=0'); await pg.wait_for_timeout(1250); await scan('higher or lower')
+        await pg.evaluate("__affl.R.quiz.open('deep', 'p1')"); await pg.wait_for_timeout(80)
+        await pg.fill('#dd-in', 'zzz'); await pg.press('#dd-in', 'Enter'); await pg.wait_for_timeout(40)
+        if 'Not a' not in await pg.inner_text('#dd-res'): errs.append('deep dive did not reject a non-answer')
+        await pg.evaluate("location.hash='overview'"); await pg.wait_for_timeout(200)   # timer must stop cleanly off the page
+        await pg.wait_for_timeout(300)
+        # superlatives and comps: one card per manager in each section
+        await pg.evaluate("location.hash='comps'"); await pg.wait_for_timeout(300); await scan('comps')
+        ns = await pg.eval_on_selector_all('#sup-grid .sup', 'e => e.length'); nc = await pg.eval_on_selector_all('#comp-grid .sup', 'e => e.length')
+        nm = await pg.evaluate("__affl.D.career.length")
+        if ns < nm or nc != nm: errs.append(f'superlatives {ns}, comps {nc}, managers {nm}')
+        who_ = await pg.eval_on_selector_all('#sup-grid .sup', 'els => [...new Set(els.map(e => e.dataset.o))].length')
+        if who_ != nm: errs.append(f'only {who_} managers have a superlative')
+        await pg.evaluate("location.hash='quiz/classic'"); await pg.wait_for_timeout(200)
         for _ in range(150):   # answer many random questions; the explanation text is checked too
             await pg.evaluate("document.querySelector('.qz-opt') && document.querySelector('.qz-opt').click()"); await scan('quiz')
             await pg.evaluate("(document.getElementById('qz-next') || document.getElementById('qz-new')).click()")
         await pg.set_viewport_size({'width': 390, 'height': 844})
-        for v in ['overview','top','standings','seasons','dives','steeze','managers','records','rivalries','compare','allplay']:
+        for v in ['overview','top','standings','seasons','dives','steeze','managers','records','rivalries','compare','allplay','comps','quiz','quiz/timeline','quiz/deep','quiz/grid','quiz/finger','quiz/window','quiz/who','quiz/hl']:
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250); await pg.evaluate(OPEN)
             if v == 'seasons':
                 ys = await pg.eval_on_selector_all('#yr-chips .chip', 'els => els.map(e => e.dataset.y)')
