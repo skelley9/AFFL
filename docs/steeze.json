@@ -1,0 +1,549 @@
+{
+"games": [
+{
+"y": 2023,
+"wk": 6,
+"a": "Broncos Country",
+"as": 101.0,
+"akp": 0.0,
+"b": "Team 10",
+"bs": 76.0,
+"bkp": 0.0
+},
+{
+"y": 2023,
+"wk": 6,
+"a": "EC Bahia",
+"as": 76.0,
+"akp": 0.0,
+"b": "Swaggy P's",
+"bs": 50.0,
+"bkp": 0.0
+},
+{
+"y": 2023,
+"wk": 7,
+"a": "Broncos Country",
+"as": 55.0,
+"akp": 0.0,
+"b": "EC Bahia",
+"bs": 92.0,
+"bkp": 0.0
+},
+{
+"y": 2023,
+"wk": 7,
+"a": "Swaggy P's",
+"as": 105.0,
+"akp": 0.0,
+"b": "Team 10",
+"bs": 107.0,
+"bkp": 0.0
+},
+{
+"y": 2023,
+"wk": 8,
+"a": "Broncos Country",
+"as": 120.0,
+"akp": 0.0,
+"b": "Swaggy P's",
+"bs": 99.0,
+"bkp": 0.0
+},
+{
+"y": 2023,
+"wk": 8,
+"a": "EC Bahia",
+"as": 104.0,
+"akp": 0.0,
+"b": "Team 10",
+"bs": 75.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 5,
+"a": "Broncos Country",
+"as": 128.0,
+"akp": 0.0,
+"b": "Swaggy P's",
+"bs": 80.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 5,
+"a": "Straight Cash Homie",
+"as": 105.0,
+"akp": 0.0,
+"b": "Team 10",
+"bs": 68.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 6,
+"a": "Dansby Boys",
+"as": 94.0,
+"akp": 0.0,
+"b": "Straight Cash Homie",
+"bs": 88.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 6,
+"a": "Swaggy P's",
+"as": 108.0,
+"akp": 0.0,
+"b": "Team 10",
+"bs": 50.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 7,
+"a": "Broncos Country",
+"as": 111.0,
+"akp": 0.0,
+"b": "Dansby Boys",
+"bs": 125.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 7,
+"a": "Straight Cash Homie",
+"as": 109.0,
+"akp": 0.0,
+"b": "Swaggy P's",
+"bs": 70.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 8,
+"a": "Broncos Country",
+"as": 122.0,
+"akp": 0.0,
+"b": "Straight Cash Homie",
+"bs": 126.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 8,
+"a": "Dansby Boys",
+"as": 86.0,
+"akp": 0.0,
+"b": "Team 10",
+"bs": 112.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 9,
+"a": "Broncos Country",
+"as": 86.0,
+"akp": 0.0,
+"b": "Team 10",
+"bs": 69.0,
+"bkp": 0.0
+},
+{
+"y": 2024,
+"wk": 9,
+"a": "Dansby Boys",
+"as": 126.0,
+"akp": 0.0,
+"b": "Swaggy P's",
+"bs": 140.0,
+"bkp": 0.0
+},
+{
+"y": 2025,
+"wk": 5,
+"a": "Broncos Country",
+"as": 87.0,
+"akp": 7.0,
+"b": "Straight Cash Homie",
+"bs": 93.0,
+"bkp": 9.0
+},
+{
+"y": 2025,
+"wk": 5,
+"a": "Colorrush Enthusiasts",
+"as": 131.0,
+"akp": 5.0,
+"b": "Team 10",
+"bs": 91.0,
+"bkp": 9.0
+},
+{
+"y": 2025,
+"wk": 6,
+"a": "Broncos Country",
+"as": 100.0,
+"akp": 9.0,
+"b": "Team 10",
+"bs": 69.0,
+"bkp": -1.0
+},
+{
+"y": 2025,
+"wk": 6,
+"a": "Colorrush Enthusiasts",
+"as": 88.0,
+"akp": 10.0,
+"b": "Swaggy P's",
+"bs": 103.0,
+"bkp": 8.0
+},
+{
+"y": 2025,
+"wk": 7,
+"a": "Colorrush Enthusiasts",
+"as": 66.0,
+"akp": 0.0,
+"b": "Straight Cash Homie",
+"bs": 85.0,
+"bkp": 5.0
+},
+{
+"y": 2025,
+"wk": 7,
+"a": "Swaggy P's",
+"as": 93.0,
+"akp": 6.0,
+"b": "Team 10",
+"bs": 87.0,
+"bkp": 0.0
+},
+{
+"y": 2025,
+"wk": 8,
+"a": "Broncos Country",
+"as": 76.0,
+"akp": 6.0,
+"b": "Swaggy P's",
+"bs": 70.0,
+"bkp": 9.0
+},
+{
+"y": 2025,
+"wk": 8,
+"a": "Straight Cash Homie",
+"as": 108.0,
+"akp": 17.0,
+"b": "Team 10",
+"bs": 107.0,
+"bkp": 9.0
+},
+{
+"y": 2025,
+"wk": 9,
+"a": "Broncos Country",
+"as": 88.0,
+"akp": 6.0,
+"b": "Colorrush Enthusiasts",
+"bs": 104.0,
+"bkp": 8.0
+},
+{
+"y": 2025,
+"wk": 9,
+"a": "Straight Cash Homie",
+"as": 117.0,
+"akp": 9.0,
+"b": "Swaggy P's",
+"bs": 108.0,
+"bkp": 3.0
+},
+{
+"y": 2026,
+"wk": 5,
+"a": "Broncos Country",
+"as": 115.0,
+"akp": 23.0,
+"b": "Swaggy P's",
+"bs": 93.0,
+"bkp": 14.0
+},
+{
+"y": 2026,
+"wk": 5,
+"a": "Colorrush Enthusiasts",
+"as": 107.0,
+"akp": 5.0,
+"b": "Straight Cash Homie",
+"bs": 105.0,
+"bkp": 7.0
+},
+{
+"y": 2026,
+"wk": 6,
+"a": "Broncos Country",
+"as": 33.0,
+"akp": 7.0,
+"b": "Straight Cash Homie",
+"bs": 111.0,
+"bkp": 12.0
+},
+{
+"y": 2026,
+"wk": 6,
+"a": "Colorrush Enthusiasts",
+"as": 88.0,
+"akp": 1.0,
+"b": "Team 10",
+"bs": 50.0,
+"bkp": 4.0
+},
+{
+"y": 2026,
+"wk": 7,
+"a": "Colorrush Enthusiasts",
+"as": 77.0,
+"akp": 14.0,
+"b": "Swaggy P's",
+"bs": 136.0,
+"bkp": 7.0
+},
+{
+"y": 2026,
+"wk": 7,
+"a": "Straight Cash Homie",
+"as": 86.0,
+"akp": 3.0,
+"b": "Team 10",
+"bs": 107.0,
+"bkp": 9.0
+},
+{
+"y": 2026,
+"wk": 8,
+"a": "Broncos Country",
+"as": 119.0,
+"akp": 2.0,
+"b": "Colorrush Enthusiasts",
+"bs": 106.0,
+"bkp": 12.0
+},
+{
+"y": 2026,
+"wk": 8,
+"a": "Swaggy P's",
+"as": 75.0,
+"akp": 6.0,
+"b": "Team 10",
+"bs": 89.0,
+"bkp": 6.0
+},
+{
+"y": 2026,
+"wk": 9,
+"a": "Broncos Country",
+"as": 99.0,
+"akp": 6.0,
+"b": "Team 10",
+"bs": 97.0,
+"bkp": 15.0
+},
+{
+"y": 2026,
+"wk": 9,
+"a": "Straight Cash Homie",
+"as": 106.0,
+"akp": 9.0,
+"b": "Swaggy P's",
+"bs": 88.0,
+"bkp": 17.0
+}
+],
+"medals": [
+{
+"y": 2023,
+"wk": 9,
+"gold": [
+{
+"t": "Broncos Country",
+"s": 87.0
+},
+{
+"t": "EC Bahia",
+"s": 54.0
+}
+],
+"bronze": [
+{
+"t": "Swaggy P's",
+"s": 106.0
+},
+{
+"t": "Team 10",
+"s": 62.0
+}
+]
+},
+{
+"y": 2024,
+"wk": 10,
+"gold": [
+{
+"t": "Straight Cash Homie",
+"s": 106.0
+},
+{
+"t": "Broncos Country",
+"s": 79.0
+}
+],
+"bronze": [
+{
+"t": "Swaggy P's",
+"s": 97.0
+},
+{
+"t": "Team 10",
+"s": 95.0
+},
+{
+"t": "Dansby Boys",
+"s": 76.0
+}
+]
+},
+{
+"y": 2025,
+"wk": 10,
+"gold": [
+{
+"t": "Straight Cash Homie",
+"s": 104.0
+},
+{
+"t": "Colorrush Enthusiasts",
+"s": 99.0
+}
+],
+"bronze": [
+{
+"t": "Swaggy P's",
+"s": 93.0
+},
+{
+"t": "Team 10",
+"s": 87.0
+},
+{
+"t": "Broncos Country",
+"s": 71.0
+}
+]
+},
+{
+"y": 2026,
+"wk": 10,
+"gold": [
+{
+"t": "Broncos Country",
+"s": 118.0
+},
+{
+"t": "Colorrush Enthusiasts",
+"s": 99.0
+}
+],
+"bronze": [
+{
+"t": "Straight Cash Homie",
+"s": 110.0
+},
+{
+"t": "Team 10",
+"s": 104.0
+},
+{
+"t": "Swaggy P's",
+"s": 67.0
+}
+]
+}
+],
+"steezegiving": [
+{
+"y": 2024,
+"t": "Broncos Country",
+"pts": 21.0
+},
+{
+"y": 2025,
+"t": "Broncos Country",
+"pts": 61.0
+},
+{
+"y": 2024,
+"t": "Straight Cash Homie",
+"pts": 12.0
+},
+{
+"y": 2025,
+"t": "Straight Cash Homie",
+"pts": 30.0
+},
+{
+"y": 2024,
+"t": "Swaggy P's",
+"pts": 15.0
+},
+{
+"y": 2025,
+"t": "Swaggy P's",
+"pts": 23.0
+},
+{
+"y": 2024,
+"t": "Colorrush Enthusiasts",
+"pts": null
+},
+{
+"y": 2025,
+"t": "Colorrush Enthusiasts",
+"pts": 14.0
+},
+{
+"y": 2024,
+"t": "Team 10",
+"pts": 6.0
+},
+{
+"y": 2025,
+"t": "Team 10",
+"pts": 7.0
+}
+],
+"teams": {
+"Broncos Country": {
+"display": "Broncos Country"
+},
+"Team 10": {
+"display": "Team 10"
+},
+"Swaggy P's": {
+"display": "Swaggy P's"
+},
+"Straight Cash Homie": {
+"display": "Straight Cash Homie"
+},
+"Colorrush Enthusiasts": {
+"display": "Color Rush Enthusiasts"
+},
+"Dansby Boys": {
+"display": "Dansby Boys"
+},
+"EC Bahia": {
+"display": "EC Bahia"
+}
+}
+}

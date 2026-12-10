@@ -1,0 +1,416 @@
+/* AFFL stats engine: turns the raw game log + season lines into every derived stat the site shows.
+   Works in the browser (window.AFFL) and in node (module.exports) so the numbers can be checked. */
+(function (root) {
+  const ROUND = { 1: 'Wild Card', 2: 'Quarterfinal', 3: 'Semifinal', 4: 'Championship' };
+
+  function build(raw) {
+    const owners = raw.owners.map(([name, nick], id) => ({ id, name, nick }));
+    const games = raw.games.map((g, i) => ({
+      i, y: g[0], type: ['reg', 'po', 'cons'][g[1]], wk: g[2],
+      w: g[3], wt: g[4], ws: g[5], l: g[6], lt: g[7], ls: g[8], tie: g[5] === g[8],
+    }));
+    games.forEach(g => { g.margin = +(g.ws - g.ls).toFixed(1); g.total = +(g.ws + g.ls).toFixed(1); g.label = label(g); });
+    // games the league marks with an asterisk
+    const TANKED = [{ y: 2023, type: 'po', wk: 2, name: 'Matthew Hennessey' }];
+    TANKED.forEach(t => { const o = owners.findIndex(x => x.name === t.name); games.filter(g => g.y === t.y && g.type === t.type && g.wk === t.wk && (g.w === o || g.l === o)).forEach(g => { g.tank = o; }); });
+    // a tied playoff game still sends someone through: count it as a win for whoever played the next round (as the record book does)
+    games.forEach(g => {
+      if (!(g.tie && g.type === 'po')) return;
+      const played = o => games.some(x => x.y === g.y && x.type === 'po' && x.wk === g.wk + 1 && (x.w === o || x.l === o));
+      const aw = played(g.w), bl = played(g.l);
+      if (aw && !bl) g.tb = g.w;
+      else if (bl && !aw) { g.tb = g.l; [g.w, g.wt, g.l, g.lt] = [g.l, g.lt, g.w, g.wt]; }
+    });
+    const seasons = raw.seasons.map(s => ({
+      y: s[0], o: s[1], seed: s[2], fin: s[3], team: s[4], W: s[5], L: s[6], T: s[7], PF: s[8], PA: s[9], moves: s[10], n: s[11],
+    }));
+    seasons.forEach(s => { s.G = s.W + s.L + s.T; s.pct = (s.W + s.T / 2) / s.G; s.ppg = s.PF / s.G; s.papg = s.PA / s.G; });
+    const years = [...new Set(seasons.map(s => s.y))].sort((a, b) => a - b);
+    const lastYear = years[years.length - 1];
+    // seasons whose playoffs are finished (every team has a final finish)
+    const doneYears = years.filter(y => seasons.filter(s => s.y === y).every(s => s.fin != null));
+    const liveYear = doneYears.length < years.length ? years.find(y => !doneYears.includes(y)) : null;
+
+    // owner-perspective game rows
+    const rows = [];
+    games.forEach(g => {
+      const r = g.tie && g.tb == null ? ['T', 'T'] : ['W', 'L'];
+      rows.push({ g, y: g.y, type: g.type, wk: g.wk, o: g.w, opp: g.l, pf: g.ws, pa: g.ls, res: r[0], team: g.wt, oppTeam: g.lt });
+      rows.push({ g, y: g.y, type: g.type, wk: g.wk, o: g.l, opp: g.w, pf: g.ls, pa: g.ws, res: r[1], team: g.lt, oppTeam: g.wt });
+    });
+
+    // ----- weekly context (regular season): league average, all-play, weekly high/low
+    const weeks = new Map();
+    rows.filter(r => r.type === 'reg').forEach(r => {
+      const k = r.y + '-' + r.wk;
+      if (!weeks.has(k)) weeks.set(k, []);
+      weeks.get(k).push(r);
+    });
+    weeks.forEach(list => {
+      const avg = list.reduce((a, r) => a + r.pf, 0) / list.length;
+      const max = Math.max(...list.map(r => r.pf)), min = Math.min(...list.map(r => r.pf));
+      list.forEach(r => {
+        let apw = 0, apl = 0, apt = 0;
+        list.forEach(x => { if (x === r) return; if (r.pf > x.pf) apw++; else if (r.pf < x.pf) apl++; else apt++; });
+        r.apw = apw; r.apl = apl; r.apt = apt; r.wkAvg = avg; r.vsAvg = r.pf - avg; r.ratio = r.pf / avg;
+        r.wkHigh = r.pf === max; r.wkLow = r.pf === min;
+      });
+    });
+
+    // ----- per owner-season derived (all-play / luck)
+    const sKey = (y, o) => y + '-' + o;
+    const seasonMap = new Map(seasons.map(s => [sKey(s.y, s.o), s]));
+    seasons.forEach(s => { s.apw = 0; s.apl = 0; s.apt = 0; s.highs = 0; s.lows = 0; s.po = { W: 0, L: 0, T: 0, PF: 0, PA: 0 }; });
+    rows.forEach(r => {
+      const s = seasonMap.get(sKey(r.y, r.o)); if (!s) return;
+      if (r.type === 'reg') { s.apw += r.apw; s.apl += r.apl; s.apt += r.apt; if (r.wkHigh) s.highs++; if (r.wkLow) s.lows++; }
+      if (r.type === 'po') { s.po[r.res]++; s.po.PF += r.pf; s.po.PA += r.pa; }
+    });
+    const leaguePPG = {};
+    years.forEach(y => {
+      const ss = seasons.filter(s => s.y === y);
+      leaguePPG[y] = ss.reduce((a, s) => a + s.PF, 0) / ss.reduce((a, s) => a + s.G, 0);
+      const maxPF = Math.max(...ss.map(s => s.PF));
+      ss.forEach(s => { s.pfLeader = s.PF === maxPF; });
+    });
+    seasons.forEach(s => {
+      s.apPct = (s.apw + s.apt / 2) / (s.apw + s.apl + s.apt);
+      s.xW = s.apPct * s.G;
+      s.luck = (s.W + s.T / 2) - s.xW;
+      s.ppgPlus = s.ppg - leaguePPG[s.y];
+      s.done = s.fin != null;   // false while that season's playoffs are still being played
+      s.champ = s.fin === 1; s.runnerUp = s.fin === 2; s.last = s.done && s.fin === s.n;
+      s.madePO = s.po.W + s.po.L + s.po.T > 0;
+    });
+
+    // ----- champions + finals
+    const finals = games.filter(g => g.type === 'po' && g.wk === 4).sort((a, b) => a.y - b.y);
+    const champs = doneYears.map(y => {
+      const s = seasons.find(x => x.y === y && x.fin === 1);
+      const f = finals.find(g => g.y === y);
+      const ru = seasons.find(x => x.y === y && x.fin === 2);
+      const last = seasons.find(x => x.y === y && x.fin === x.n);
+      const top = seasons.find(x => x.y === y && x.seed === 1);
+      return { y, o: s.o, team: s.team, seed: s.seed, rec: rec(s), final: f, ru: ru && ru.o, last: last && last.o, top: top && top.o, s };
+    });
+
+    // ----- career aggregates
+    const career = owners.map(o => {
+      const ss = seasons.filter(s => s.o === o.id).sort((a, b) => a.y - b.y);
+      const c = { o: o.id, seasons: ss, n: ss.length, first: ss[0].y, last: ss[ss.length - 1].y, active: ss.some(s => s.y === lastYear) };
+      ['W', 'L', 'T', 'PF', 'PA', 'apw', 'apl', 'apt', 'highs', 'lows'].forEach(k => { c[k] = ss.reduce((a, s) => a + s[k], 0); });
+      c.G = c.W + c.L + c.T; c.pct = (c.W + c.T / 2) / c.G; c.ppg = c.PF / c.G; c.papg = c.PA / c.G; c.diff = c.PF - c.PA;
+      c.apPct = (c.apw + c.apt / 2) / (c.apw + c.apl + c.apt);
+      c.luck = ss.reduce((a, s) => a + s.luck, 0);
+      c.ppgPlus = ss.reduce((a, s) => a + s.ppgPlus * s.G, 0) / c.G;
+      c.titles = ss.filter(s => s.champ).map(s => s.y);
+      c.runnerUps = ss.filter(s => s.runnerUp).map(s => s.y);
+      c.lasts = ss.filter(s => s.last).map(s => s.y);
+      c.topSeeds = ss.filter(s => s.seed === 1).map(s => s.y);
+      c.pfCrowns = ss.filter(s => s.pfLeader).map(s => s.y);
+      c.poApps = ss.filter(s => s.madePO).length;
+      c.po = { W: 0, L: 0, T: 0, PF: 0, PA: 0 };
+      ss.forEach(s => ['W', 'L', 'T', 'PF', 'PA'].forEach(k => { c.po[k] += s.po[k]; }));
+      c.po.G = c.po.W + c.po.L + c.po.T; c.po.pct = c.po.G ? (c.po.W + c.po.T / 2) / c.po.G : null;
+      c.po.ppg = c.po.G ? c.po.PF / c.po.G : null;
+      c.finals = finals.filter(g => g.w === o.id || g.l === o.id).length;
+      const fs = ss.filter(s => s.fin != null);
+      c.nDone = fs.length;
+      c.avgFin = fs.length ? fs.reduce((a, s) => a + s.fin, 0) / fs.length : null;
+      c.bestFin = fs.length ? Math.min(...fs.map(s => s.fin)) : null;
+      c.worstFin = fs.length ? Math.max(...fs.map(s => s.fin)) : null;
+      c.avgSeed = ss.reduce((a, s) => a + s.seed, 0) / c.n;
+      c.teams = ss.map(s => ({ y: s.y, team: s.team }));
+      return c;
+    });
+
+    // ----- head to head (regular + playoff by default; consolation optional)
+    function h2h(opts) {
+      const inc = t => t === 'reg' || t === 'po' || (opts && opts.cons && t === 'cons');
+      const m = owners.map(() => owners.map(() => ({ W: 0, L: 0, T: 0, PF: 0, PA: 0, po: 0, games: [] })));
+      rows.forEach(r => {
+        if (!inc(r.type)) return;
+        const c = m[r.o][r.opp]; c[r.res]++; c.PF += r.pf; c.PA += r.pa; if (r.type === 'po') c.po++; c.games.push(r);
+      });
+      m.forEach(row => row.forEach(c => { c.G = c.W + c.L + c.T; c.pct = c.G ? (c.W + c.T / 2) / c.G : null; }));
+      return m;
+    }
+
+    // ----- streaks (regular season, chronological, carries across seasons; a tie ends a streak)
+    const streaks = { win: [], loss: [] };
+    owners.forEach(o => {
+      const list = rows.filter(r => r.o === o.id && r.type === 'reg').sort((a, b) => a.y - b.y || a.wk - b.wk);
+      let cur = null;
+      const close = () => { if (cur && cur.len >= 2) (cur.res === 'W' ? streaks.win : streaks.loss).push(cur); };
+      list.forEach(r => {
+        if (cur && r.res === cur.res && r.res !== 'T') { cur.len++; cur.end = r; }
+        else { close(); cur = r.res === 'T' ? null : { o: o.id, res: r.res, len: 1, start: r, end: r }; }
+      });
+      close();
+      if (cur && cur.end.y === lastYear) cur.active = true; // still running going into next season
+    });
+    streaks.win.sort((a, b) => b.len - a.len || a.start.y - b.start.y);
+    streaks.loss.sort((a, b) => b.len - a.len || a.start.y - b.start.y);
+
+    // ----- per-game record lists
+    const scored = rows.filter(r => r.type !== 'cons');
+    const top = (arr, f, n = 10) => arr.slice().sort(f).slice(0, n);
+    const gamesNC = games.filter(g => g.type !== 'cons');
+    const records = {
+      highScore: top(scored, (a, b) => b.pf - a.pf),
+      lowScore: top(scored, (a, b) => a.pf - b.pf),
+      blowout: top(gamesNC, (a, b) => b.margin - a.margin),
+      closest: top(gamesNC.filter(g => !g.tie), (a, b) => a.margin - b.margin || b.total - a.total),
+      shootout: top(gamesNC, (a, b) => b.total - a.total),
+      snoozer: top(gamesNC, (a, b) => a.total - b.total),
+      badLuckLoss: top(scored.filter(r => r.res === 'L'), (a, b) => b.pf - a.pf),
+      ugliestWin: top(scored.filter(r => r.res === 'W'), (a, b) => a.pf - b.pf),
+      dominant: top(rows.filter(r => r.type === 'reg'), (a, b) => b.ratio - a.ratio),
+      ties: games.filter(g => g.tie && g.type !== 'cons'),
+      seasonBest: top(seasons, (a, b) => b.pct - a.pct || b.PF - a.PF),
+      seasonWorst: top(seasons, (a, b) => a.pct - b.pct || a.PF - b.PF),
+      seasonPPG: top(seasons, (a, b) => b.ppgPlus - a.ppgPlus),
+      seasonLowPPG: top(seasons, (a, b) => a.ppgPlus - b.ppgPlus),
+      lucky: top(seasons, (a, b) => b.luck - a.luck),
+      unlucky: top(seasons, (a, b) => a.luck - b.luck),
+      streaks,
+    };
+
+    // ===== deep dives =====
+    const regRows = rows.filter(r => r.type === 'reg');
+    const byYWO = new Map(regRows.map(r => [r.y + '-' + r.wk + '-' + r.o, r]));
+
+    // What-if: team a playing team b's schedule (when b's opponent is a, a plays b instead)
+    function scheduleSwap(y) {
+      const ss = seasons.filter(s => s.y === y);
+      const ids = ss.map(s => s.o);
+      const wks = [...new Set(regRows.filter(r => r.y === y).map(r => r.wk))].sort((a, b) => a - b);
+      const m = {};
+      ids.forEach(a => {
+        m[a] = {};
+        ids.forEach(b => {
+          const c = { W: 0, L: 0, T: 0 };
+          wks.forEach(w => {
+            const mine = byYWO.get(y + '-' + w + '-' + a), theirs = byYWO.get(y + '-' + w + '-' + b);
+            if (!mine || !theirs) return;
+            let oppId = theirs.opp; if (oppId === a) oppId = b;
+            const opp = byYWO.get(y + '-' + w + '-' + oppId); if (!opp) return;
+            if (mine.pf > opp.pf) c.W++; else if (mine.pf < opp.pf) c.L++; else c.T++;
+          });
+          c.G = c.W + c.L + c.T; c.pct = c.G ? (c.W + c.T / 2) / c.G : null;
+          m[a][b] = c;
+        });
+      });
+      return { ids, m, weeks: wks.length };
+    }
+
+    // Standings after each regular-season week (wins, then points for)
+    function weeklyRanks(y) {
+      const ids = seasons.filter(s => s.y === y).map(s => s.o);
+      const wks = [...new Set(regRows.filter(r => r.y === y).map(r => r.wk))].sort((a, b) => a - b);
+      const tot = {}; ids.forEach(o => { tot[o] = { w: 0, pf: 0 }; });
+      const out = {}; ids.forEach(o => { out[o] = []; });
+      wks.forEach(w => {
+        ids.forEach(o => { const r = byYWO.get(y + '-' + w + '-' + o); if (r) { tot[o].w += r.res === 'W' ? 1 : r.res === 'T' ? .5 : 0; tot[o].pf += r.pf; } });
+        const order = ids.slice().sort((a, b) => tot[b].w - tot[a].w || tot[b].pf - tot[a].pf);
+        order.forEach((o, i) => out[o].push({ wk: w, rank: i + 1, w: tot[o].w, pf: tot[o].pf, g: byYWO.get(y + '-' + w + '-' + o) }));
+      });
+      return { ids, wks, ranks: out };
+    }
+
+    // Win% at a given score, from every non-consolation game in a year range
+    function winByScore(y0, y1, bin = 5) {
+      const rs = rows.filter(r => r.type !== 'cons' && r.y >= y0 && r.y <= y1);
+      const bins = d3range(0, 240, bin).map(b => ({ lo: b, hi: b + bin, W: 0, L: 0, T: 0 }));
+      rs.forEach(r => { const b = bins[Math.floor(r.pf / bin)]; if (b) b[r.res]++; });
+      bins.forEach(b => { b.n = b.W + b.L + b.T; b.pct = b.n ? (b.W + b.T / 2) / b.n : null; });
+      return { rows: rs, bins: bins.filter(b => b.n > 0) };
+    }
+
+    // Consistency: average and spread of weekly score vs that week's league average
+    const volatility = career.map(c => {
+      const v = regRows.filter(r => r.o === c.o).map(r => r.vsAvg);
+      const mean = v.reduce((a, x) => a + x, 0) / v.length;
+      const sd = Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / (v.length - 1));
+      const sorted = v.slice().sort((a, b) => a - b);
+      return { o: c.o, n: c.n, games: v.length, mean, sd, p10: sorted[Math.floor(v.length * .1)], p90: sorted[Math.floor(v.length * .9)] };
+    });
+
+    // Record in games decided by fewer than th points (regular season + playoffs; ties count)
+    function closeGames(th) {
+      return career.map(c => {
+        const rs = rows.filter(r => r.o === c.o && r.type !== 'cons' && Math.abs(r.pf - r.pa) < th);
+        const W = rs.filter(r => r.res === 'W').length, L = rs.filter(r => r.res === 'L').length, T = rs.filter(r => r.res === 'T').length;
+        return { o: c.o, n: c.n, W, L, T, G: W + L + T, pct: W + L + T ? (W + T / 2) / (W + L + T) : null, rows: rs };
+      });
+    }
+
+    // Cumulative regular-season wins after each season
+    const winsRace = career.map(c => {
+      let t = 0; const pts = [];
+      years.forEach(y => { const s = seasonMap.get(sKey(y, c.o)); if (s) { t += s.W; pts.push({ y, total: t, s }); } });
+      return { o: c.o, pts };
+    });
+
+    // What each regular-season seed turned into
+    const seedOutcomes = d3range(1, 15).map(seed => {
+      const ss = seasons.filter(s => s.seed === seed && s.done);
+      return { seed, n: ss.length, titles: ss.filter(s => s.champ).length, finals: ss.filter(s => s.fin <= 2).length,
+        avgFin: ss.length ? ss.reduce((a, s) => a + s.fin, 0) / ss.length : null, lasts: ss.filter(s => s.last).length, list: ss };
+    }).filter(x => x.n > 0);
+
+    // Roster moves vs results, for the seasons where moves were recorded
+    const movesSeasons = seasons.filter(s => s.moves != null);
+    const corr = (xs, ys) => { const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+      let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
+      return sxy / Math.sqrt(sxx * syy); };
+    const moves = { seasons: movesSeasons, years: [...new Set(movesSeasons.map(s => s.y))].sort((a, b) => a - b),
+      rPct: corr(movesSeasons.map(s => s.moves), movesSeasons.map(s => s.pct)),
+      rPPG: corr(movesSeasons.map(s => s.moves), movesSeasons.map(s => s.ppgPlus)) };
+
+    // Every non-consolation game for one manager, in order, scored against that season's league average
+    function gameLog(o) {
+      return rows.filter(r => r.o === o && r.type !== 'cons')
+        .sort((a, b) => a.y - b.y || (a.type === 'reg' ? a.wk : 20 + a.wk) - (b.type === 'reg' ? b.wk : 20 + b.wk))
+        .map(r => ({ r, rel: r.pf - leaguePPG[r.y] }));
+    }
+
+    // ===== awards: one row per season; ties share an award =====
+    const allMax = (arr, f) => { const m = Math.max(...arr.map(f)); return arr.filter(x => f(x) === m); };
+    const awards = years.map(y => {
+      const ss = seasons.filter(s => s.y === y);
+      const rs = rows.filter(r => r.y === y && r.type !== 'cons');
+      const gs = games.filter(g => g.y === y && g.type !== 'cons');
+      const ch = champs.find(c => c.y === y);
+      return {
+        y, pending: !ch,
+        champ: ch ? [ch.o] : [], runnerUp: ch ? [ch.ru] : [], topSeed: ss.filter(s => s.seed === 1).map(s => s.o), last: ch ? [ch.last] : [],
+        pfLeader: allMax(ss, s => s.PF).map(s => s.o),
+        bestTeam: allMax(ss, s => s.apPct).map(s => s.o),
+        lucky: allMax(ss, s => s.luck).map(s => s.o),
+        unlucky: allMax(ss, s => -s.luck).map(s => s.o),
+        highGame: allMax(rs, r => r.pf), lowGame: allMax(rs, r => -r.pf),
+        blowout: allMax(gs, g => g.margin), heartbreak: allMax(rs.filter(r => r.res === 'L'), r => r.pf),
+        ss,
+      };
+    });
+
+    // ===== week-number splits =====
+    const weekNums = [...new Set(regRows.map(r => r.wk))].sort((a, b) => a - b);
+    const byWeekNum = weekNums.map(w => { const rs = regRows.filter(r => r.wk === w); return { wk: w, n: rs.length, avg: rs.reduce((a, r) => a + r.pf, 0) / rs.length, avgRel: rs.reduce((a, r) => a + r.vsAvg, 0) / rs.length }; });
+    const recOf = rs => { const W = rs.filter(r => r.res === 'W').length, L = rs.filter(r => r.res === 'L').length, T = rs.filter(r => r.res === 'T').length; const G = W + L + T; return { W, L, T, G, pct: G ? (W + T / 2) / G : null }; };
+    const halves = career.map(c => {
+      const rs = regRows.filter(r => r.o === c.o);
+      return { o: c.o, n: c.n, early: recOf(rs.filter(r => r.wk <= 6)), late: recOf(rs.filter(r => r.wk >= 7)) };
+    });
+    const weekGrid = career.map(c => ({ o: c.o, n: c.n, cells: weekNums.map(w => ({ wk: w, ...recOf(regRows.filter(r => r.o === c.o && r.wk === w)) })) }));
+    // what a start after N weeks turned into
+    function startAfter(nw) {
+      const groups = new Map();
+      seasons.filter(s => s.done).forEach(s => {
+        const rs = regRows.filter(r => r.y === s.y && r.o === s.o && r.wk <= nw);
+        if (rs.length !== nw) return;
+        const W = rs.filter(r => r.res === 'W').length, L = rs.filter(r => r.res === 'L').length, T = rs.filter(r => r.res === 'T').length;
+        const k = W + '-' + L + (T ? '-' + T : '');
+        if (!groups.has(k)) groups.set(k, { k, W, L, T, list: [] });
+        groups.get(k).list.push(s);
+      });
+      return [...groups.values()].map(g => ({ ...g, n: g.list.length, titles: g.list.filter(s => s.champ).length, lasts: g.list.filter(s => s.last).length,
+        avgFin: g.list.reduce((a, s) => a + s.fin, 0) / g.list.length, topHalf: g.list.filter(s => s.fin <= s.n / 2).length / g.list.length }))
+        .sort((a, b) => (b.W + b.T / 2) - (a.W + a.T / 2) || b.W - a.W);
+    }
+
+    return { owners, games, rows, seasons, years, lastYear, doneYears, liveYear, leaguePPG, champs, finals, career, h2h, records, ROUND, seasonMap,
+      scheduleSwap, weeklyRanks, winByScore, volatility, closeGames, winsRace, seedOutcomes, moves, gameLog,
+      awards, weekNums, byWeekNum, halves, weekGrid, startAfter };
+  }
+
+  function d3range(a, b, step = 1) { const out = []; for (let x = a; x < b; x += step) out.push(x); return out; }
+  function rec(s) { return s.W + '-' + s.L + (s.T ? '-' + s.T : ''); }
+  function label(g) {
+    if (g.type === 'reg') return 'Wk ' + g.wk;
+    if (g.type === 'po') return ROUND[g.wk];
+    return 'Consolation';
+  }
+
+  // ===== Steezepot: its own tournament, its own data =====
+  function buildSteeze(raw) {
+    const teams = Object.keys(raw.teams);
+    const games = raw.games.map(g => ({ ...g, margin: Math.abs(g.as - g.bs), total: g.as + g.bs, w: g.as > g.bs ? g.a : g.b, l: g.as > g.bs ? g.b : g.a, ws: Math.max(g.as, g.bs), ls: Math.min(g.as, g.bs) }));
+    const years = [...new Set(games.map(g => g.y))].sort((a, b) => a - b);
+    const kpTracked = y => games.some(g => g.y === y && (g.akp || g.bkp));
+    // team-perspective rows
+    const rows = [];
+    games.forEach(g => {
+      rows.push({ g, y: g.y, wk: g.wk, t: g.a, opp: g.b, pf: g.as, pa: g.bs, kp: g.akp, res: g.as > g.bs ? 'W' : g.as < g.bs ? 'L' : 'T' });
+      rows.push({ g, y: g.y, wk: g.wk, t: g.b, opp: g.a, pf: g.bs, pa: g.as, kp: g.bkp, res: g.bs > g.as ? 'W' : g.bs < g.as ? 'L' : 'T' });
+    });
+    const medals = raw.medals;
+    // pool standings with the league's tiebreakers: wins, then head-to-head within the tied group, then points for, then kicker points
+    const standings = years.map(y => {
+      const ts = [...new Set(rows.filter(r => r.y === y).map(r => r.t))];
+      const line = ts.map(t => { const rs = rows.filter(r => r.y === y && r.t === t);
+        return { t, W: rs.filter(r => r.res === 'W').length, L: rs.filter(r => r.res === 'L').length, T: rs.filter(r => r.res === 'T').length,
+          PF: rs.reduce((a, r) => a + r.pf, 0), PA: rs.reduce((a, r) => a + r.pa, 0), KP: rs.reduce((a, r) => a + r.kp, 0), G: rs.length, rows: rs }; });
+      line.forEach(l => {
+        const tied = line.filter(x => x.W === l.W).map(x => x.t);
+        const h = l.rows.filter(r => tied.includes(r.opp));
+        l.tiedWith = tied.length - 1;
+        l.h2h = h.length ? (h.filter(r => r.res === 'W').length + h.filter(r => r.res === 'T').length / 2) / h.length : null;
+        l.h2hRec = h.filter(r => r.res === 'W').length + '-' + h.filter(r => r.res === 'L').length;
+      });
+      line.sort((a, b) => b.W - a.W || (b.h2h || 0) - (a.h2h || 0) || b.PF - a.PF || b.KP - a.KP);
+      const m = medals.find(x => x.y === y);
+      const goldTeams = m.gold.map(x => x.t);
+      line.forEach((l, i) => { l.seed = i + 1; l.gold = goldTeams.includes(l.t); });
+      // how the cut line was decided
+      let note = '';
+      const cut = line[1], next = line[2];
+      if (next && cut.W === next.W) {
+        const grp = line.filter(l => l.W === cut.W);
+        const h = grp.map(l => l.h2h);
+        const dn = t => raw.teams[t].display;
+        if (new Set(h).size === 1) note = `${grp.map(l => dn(l.t)).join(', ')} all went ${cut.W}-${cut.L}${cut.T ? '-' + cut.T : ''} and split their games with each other, so points for decided it: ${dn(cut.t)} moved on with ${Math.round(cut.PF)}.`;
+        else note = `${grp.map(l => dn(l.t)).join(', ')} all went ${cut.W}-${cut.L}${cut.T ? '-' + cut.T : ''}. ${dn(cut.t)} won the head-to-head tiebreaker (${cut.h2hRec} against the others) and moved on.`;
+      }
+      return { y, line, note, medal: m, kp: kpTracked(y) };
+    });
+    // finishing place each year: 1 gold winner, 2 gold loser, then bronze by score
+    const place = {};
+    medals.forEach(m => { place[m.y] = {}; m.gold.forEach((x, i) => { place[m.y][x.t] = i + 1; }); m.bronze.forEach((x, i) => { place[m.y][x.t] = 3 + i; }); });
+    const sg = raw.steezegiving;
+    const sgYears = [...new Set(sg.map(x => x.y))].sort((a, b) => a - b);
+    const sgWinners = sgYears.map(y => { const xs = sg.filter(x => x.y === y && x.pts != null); const m = Math.max(...xs.map(x => x.pts)); return { y, winners: xs.filter(x => x.pts === m), all: xs }; });
+    const table = teams.map(t => {
+      const rs = rows.filter(r => r.t === t);
+      const yrs = years.filter(y => rs.some(r => r.y === y));
+      const W = rs.filter(r => r.res === 'W').length, L = rs.filter(r => r.res === 'L').length, T = rs.filter(r => r.res === 'T').length;
+      const gold = medals.filter(m => m.gold[0].t === t).map(m => m.y);
+      const silver = medals.filter(m => m.gold[1] && m.gold[1].t === t).map(m => m.y);
+      const bronze = medals.filter(m => m.bronze[0] && m.bronze[0].t === t).map(m => m.y);
+      const goldGames = medals.filter(m => m.gold.some(x => x.t === t));
+      const medalScores = medals.flatMap(m => m.gold.concat(m.bronze).filter(x => x.t === t).map(x => x.s));
+      return { t, display: raw.teams[t].display, years: yrs, n: yrs.length, W, L, T, G: W + L + T, pct: (W + T / 2) / (W + L + T),
+        PF: rs.reduce((a, r) => a + r.pf, 0), PA: rs.reduce((a, r) => a + r.pa, 0), gold, silver, bronze, goldApps: goldGames.length,
+        bestPlace: Math.min(...yrs.map(y => place[y][t])), avgPlace: yrs.reduce((a, y) => a + place[y][t], 0) / yrs.length,
+        medalAvg: medalScores.length ? medalScores.reduce((a, b) => a + b, 0) / medalScores.length : null,
+        sgWins: sgWinners.filter(w => w.winners.some(x => x.t === t)).map(w => w.y), rows: rs };
+    }).map(x => ({ ...x, ppg: x.PF / x.G, papg: x.PA / x.G }));
+    // head to head: pool games plus gold-medal games (the bronze round is a three-way points race, not head to head)
+    const h2h = {};
+    teams.forEach(a => { h2h[a] = {}; teams.forEach(b => { h2h[a][b] = { W: 0, L: 0, T: 0, list: [] }; }); });
+    rows.forEach(r => { const c = h2h[r.t][r.opp]; c[r.res]++; c.list.push({ y: r.y, wk: r.wk, pf: r.pf, pa: r.pa, res: r.res, kind: 'Pool' }); });
+    medals.forEach(m => { if (m.gold.length === 2) { const [x, z] = m.gold; const res = x.s > z.s ? ['W', 'L'] : x.s < z.s ? ['L', 'W'] : ['T', 'T'];
+      h2h[x.t][z.t][res[0]]++; h2h[x.t][z.t].list.push({ y: m.y, wk: m.wk, pf: x.s, pa: z.s, res: res[0], kind: 'Gold' });
+      h2h[z.t][x.t][res[1]]++; h2h[z.t][x.t].list.push({ y: m.y, wk: m.wk, pf: z.s, pa: x.s, res: res[1], kind: 'Gold' }); } });
+    teams.forEach(a => teams.forEach(b => { const c = h2h[a][b]; c.G = c.W + c.L + c.T; c.pct = c.G ? (c.W + c.T / 2) / c.G : null; }));
+    // every score posted in Steeze, pool and medal round
+    const allScores = rows.map(r => ({ t: r.t, y: r.y, wk: r.wk, s: r.pf, kind: 'Pool', opp: r.opp, res: r.res, kp: r.kp }))
+      .concat(medals.flatMap(m => m.gold.map((x, i) => ({ t: x.t, y: m.y, wk: m.wk, s: x.s, kind: 'Gold', res: i === 0 ? 'W' : 'L' }))
+        .concat(m.bronze.map((x, i) => ({ t: x.t, y: m.y, wk: m.wk, s: x.s, kind: 'Bronze', res: i === 0 ? 'W' : 'L' })))));
+    return { teams, games, rows, years, medals, standings, place, table, h2h, allScores, sg, sgYears, sgWinners, kpTracked };
+  }
+
+  const api = { build, rec, ROUND, buildSteeze };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.AFFL = api;
+})(typeof window !== 'undefined' ? window : globalThis);

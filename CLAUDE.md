@@ -1,0 +1,47 @@
+# AFFL Record Book
+
+The AFFL is a 12-team fantasy football league that started in 2010. This repo holds its record-book website. The live site is served by GitHub Pages from `docs/`.
+
+## Layout
+- `docs/` is the site. It has no build step: plain HTML and JS, with d3 v7.9.0 loaded from cdnjs and Barlow fonts from Google Fonts.
+  - `index.html` holds the whole UI. The tabs are Overview, All-Time, Managers, Compare, Rivalries, Luck, Deep Dives, By Week, Awards, Records, Seasons, Team Names, Quiz, Game Finder and Steezepot. Routing uses the URL hash.
+  - `engine.js` does every stat. `AFFL.build(raw)` and `AFFL.buildSteeze(raw)` work in the browser and in node.
+  - `data.json` is the league data in compact form.
+    - games: `[y, type (0 reg / 1 po / 2 cons), wk, winnerIdx, winnerTeam, winnerScore, loserIdx, loserTeam, loserScore]`
+    - seasons: `[y, o, seed, fin, team, W, L, T, PF, PA, moves, n]`
+  - `steeze.json` is the Steezepot in-season tournament.
+- `data/source/` holds the original workbooks: the record book and the Steezepot.
+- `data/clean.json` is the normalized league data. `data/clean_thru2025.json` is the same data before 2026 was added.
+- `data/2026/schedules.py` is the 2026 regular season, transcribed from the league app.
+- `scripts/` are the pipeline scripts. `audit/` is an independent Python re-implementation of every stat. `test/` holds Playwright screenshot and click-through tests.
+
+## Rebuild and verify (run all of it after any data or engine change)
+```
+python3 scripts/clean.py data/source/affl_record_book.xlsx data/clean_thru2025.json   # only if the workbook changes
+python3 scripts/add2026.py data/2026 data/clean_thru2025.json data/clean.json         # validates 2026 five ways, then merges
+python3 scripts/compact.py data/clean.json docs/data.json
+python3 scripts/steeze_build.py data/source/steezepot.xlsx docs/data.json docs/steeze.json
+node audit/dump.js $PWD/docs/engine.js $PWD/docs/data.json $PWD/docs/steeze.json > /tmp/js.json
+python3 audit/check.py data/clean.json /tmp/js.json docs/steeze.json data/source/affl_record_book.xlsx
+```
+The audit must end with `0 failures` and `All Time Totals sheet differences: 0`. The browser tests are `python3 test/shot.py` and `python3 test/interact.py`. They need Playwright and a local d3 (`D3_PATH`, plus `CHROME` if needed), and both must print `ERRORS []`.
+
+## League rules and rulings (settled by the commissioner; do not change)
+- Nicknames: Ryan Kelly is "RKelly" and Seamus Kelley is "Skell". The full map is in `scripts/clean.py` (NICK).
+- 2011 Week 11, Finn vs Skell, is a 94–94 tie. The workbook logs 95–94, but both season lines say tie.
+- 2013 quarterfinal, RKelly vs Declan, ended 64–64. RKelly advanced on a tiebreaker, and it counts as a playoff W for RKelly (`g.tb`).
+- The 6-point games are real. Matt's 2023 quarterfinal 6 gets an asterisk for tanking (`g.tank`).
+- Seeds that are tied go by points for.
+- Co-managed teams count for Brandon (STEEZE enthusiasts) and DQ (The Boxer Browns).
+- A season with `fin = null` has playoffs in progress. Records and luck count it. Finishes, titles and lasts do not (`s.done`, `D.liveYear`).
+- Steezepot is kept fully separate from league stats, and Steeze teams never show manager names.
+  - Steezegiving started in 2024.
+  - Color Rush replaced Dansby.
+  - Bronze Steeze is a points race.
+  - Broncos Country's 2025 kicker points are 28.
+  - The Steeze workbook has Swaggy's 2026 Week 7 score as 136 while the league scoreboard has 137. It is left at 136 on purpose.
+
+## Working style
+- Add, never remove. Keep every existing stat, tab and detail unless asked.
+- Accuracy is the top priority. Every new stat gets an independent check in `audit/check.py`.
+- Avoid em dashes in UI copy.
