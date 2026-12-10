@@ -4,7 +4,7 @@ The AFFL is a 12-team fantasy football league that started in 2010. This repo ho
 
 ## Layout
 - `docs/` is the site. It has no build step: plain HTML and JS, with d3 v7.9.0 loaded from cdnjs and Barlow fonts from Google Fonts.
-  - `index.html` holds the whole UI. The tabs are Overview, Top 25, All-Time, Managers, Compare, Rivalries, Luck, Deep Dives, By Week, Awards, Records, Seasons, Team Names, Quiz, Game Finder and Steezepot. Routing uses the URL hash.
+  - `index.html` holds the whole UI. The tabs are Overview, Top 25, All-Time, Managers, Compare, Rivalries, All-Play, Luck, Deep Dives, By Week, Awards, Records, Seasons, Team Names, Quiz, Game Finder and Steezepot. Routing uses the URL hash. An "All pages" menu groups the tabs with one-line descriptions, each tab gets an "On this page" bar built from its card headings, and the search box also finds section titles.
   - `engine.js` does every stat. `AFFL.build(raw)` and `AFFL.buildSteeze(raw)` work in the browser and in node.
   - `data.json` is the league data in compact form.
     - games: `[y, type (0 reg / 1 po / 2 cons), wk, winnerIdx, winnerTeam, winnerScore, loserIdx, loserTeam, loserScore]`
@@ -57,3 +57,9 @@ The audit must end with `0 failures` and `All Time Totals sheet differences: 0`.
 - Time machine: each regular-season score times (all-time average regular-season score / that year's league average), then every score of one season vs every score of the other (ties half).
 - Playoff streaks and droughts run over a manager's consecutive league seasons; clinched berths count as made, a live 'out' counts as missed. Title droughts count completed seasons since the last title (or since debut) for current managers.
 - All of it is re-derived independently in `audit/check.py`. Change the weights in both places.
+
+## All-Play and FFPI (All-Play tab, engine `ffpi`)
+- Weekly all-play: each week a score is played against every other team that week (ties half). Season all-play % and expected wins come from that.
+- FFPI: each regular-season and playoff score is era-adjusted to pf × allRegAvg / leaguePPG[y], rounded to 1e-6. Its percentile is the share of every other score in the pool that it beats, ties half. There are two pools: regular season only (`ff`) and regular season plus playoffs (`ffAll`); consolation is excluded.
+- Season FFPI = 100 × mean regular-season `ff` (`s.ffpi`), with `s.ffpiAll` over regular season plus playoffs. Career FFPI (`c.ffpi`, `c.ffpiAll`, `c.ffpiPO`) is the same mean over every career score. `c.ffRec` is the all-time all-play record: every regular-season score against every other regular-season score in league history.
+- All of it is re-derived independently in `audit/check.py`.

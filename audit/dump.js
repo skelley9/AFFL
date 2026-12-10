@@ -41,6 +41,10 @@ out.droughts = D.droughts.map(d => [N(d.o), d.n, d.last]);
 { const C = D.rankings.allChamps; out.tm = []; C.forEach(a => C.forEach(b => out.tm.push([a.y, N(a.o), b.y, N(b.o), +D.timeMachine(a, b).p.toFixed(9)]))); }
 out.legacy = D.legacy.map(c => [N(c.o), +c.legacy.toFixed(6), c.doneN]);
 out.rivalries = D.rivalries.map(p => [N(p.a), N(p.b), +p.score.toFixed(6), p.run.len, N(p.run.who), +p.close.toFixed(6)]);
+out.ffCareer = D.career.map(c => [N(c.o), +c.ffpi.toFixed(6), +c.ffpiAll.toFixed(6), c.ffpiPO == null ? null : +c.ffpiPO.toFixed(6), [c.ffRec.W, c.ffRec.L, c.ffRec.T], +c.ffXW.toFixed(6)]);
+out.ffSeason = D.seasons.map(s => [s.y, N(s.o), +s.ffpi.toFixed(6), +s.ffpiAll.toFixed(6)]);
+out.ffBest = D.ffpi.bestWeeks.map(r => [r.y, r.wk, N(r.o), r.pf]);
+out.apWeeks = D.rows.filter(r => r.type === 'reg').map(r => [r.y, r.wk, N(r.o), r.apw, r.apl, r.apt]);
 // steeze
 out.sz = { table: S.table.map(t => ({ t: t.t, mgr: t.mgr, years: t.years, W: t.W, L: t.L, T: t.T, PF: t.PF, PA: t.PA, gold: t.gold, silver: t.silver, bronze: t.bronze, sg: t.sgWins, avgPlace: +t.avgPlace.toFixed(6) })),
   standings: S.standings.map(st => [st.y, st.line.map(l => [l.t, l.W, l.L, l.PF, l.PA, l.KP, l.seed])]),

@@ -499,9 +499,40 @@
       p.score = 100 * Object.keys(RIV_W).reduce((a, k) => a + RIV_W[k] * p.parts[k], 0); });
     const rivalries = pairs.sort((x, y) => y.score - x.score || x.a - y.a || x.b - y.b);
 
+    // ===== FFPI: all-time all-play. Every weekly score, scaled to its season's scoring level, against every other weekly score in league history =====
+    const adjOf = r => Math.round(r.pf * allRegAvg / leaguePPG[r.y] * 1e6) / 1e6;
+    const ffRows = rows.filter(r => r.type === 'reg' || r.type === 'po');
+    ffRows.forEach(r => { r.adj = adjOf(r); });
+    const mkPool = list => { const v = list.map(r => r.adj).sort((a, b) => a - b); return v; };
+    const lowerB = (v, x) => { let lo = 0, hi = v.length; while (lo < hi) { const m = (lo + hi) >> 1; if (v[m] < x) lo = m + 1; else hi = m; } return lo; };
+    const upperB = (v, x) => { let lo = 0, hi = v.length; while (lo < hi) { const m = (lo + hi) >> 1; if (v[m] <= x) lo = m + 1; else hi = m; } return lo; };
+    // share of the other scores in the pool that x beats (ties half; the score itself is left out)
+    const shareIn = (v, x) => { const lt = lowerB(v, x), eq = upperB(v, x) - lt; return (lt + (eq - 1) / 2) / (v.length - 1); };
+    const poolReg = mkPool(regRows), poolAll = mkPool(ffRows);
+    regRows.forEach(r => { r.ff = shareIn(poolReg, r.adj); });
+    ffRows.forEach(r => { r.ffAll = shareIn(poolAll, r.adj); });
+    const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    seasons.forEach(s => {
+      const rr = regRows.filter(r => r.y === s.y && r.o === s.o), ra = ffRows.filter(r => r.y === s.y && r.o === s.o);
+      s.ffpi = 100 * mean(rr.map(r => r.ff)); s.ffpiAll = 100 * mean(ra.map(r => r.ffAll));
+      s.ffXW = rr.reduce((a, r) => a + r.ff, 0);   // wins expected against an all-time average opponent
+      s.adjPPG = mean(rr.map(r => r.adj));
+    });
+    career.forEach(c => {
+      const rr = regRows.filter(r => r.o === c.o), ra = ffRows.filter(r => r.o === c.o);
+      c.ffpi = 100 * mean(rr.map(r => r.ff)); c.ffpiAll = 100 * mean(ra.map(r => r.ffAll)); c.ffWeeks = rr.length; c.ffWeeksAll = ra.length;
+      c.ffXW = rr.reduce((a, r) => a + r.ff, 0); c.adjPPG = mean(rr.map(r => r.adj));
+      c.ffpiPO = ra.some(r => r.type === 'po') ? 100 * mean(ra.filter(r => r.type === 'po').map(r => r.ffAll)) : null;
+      // career-long all-time all-play record: every one of your scores against every other score in league history
+      c.ffRec = rr.reduce((a, r) => { const lt = lowerB(poolReg, r.adj), eq = upperB(poolReg, r.adj) - lt - 1; a.W += lt; a.T += eq; a.L += poolReg.length - 1 - lt - eq; return a; }, { W: 0, L: 0, T: 0 });
+    });
+    const ffpi = { poolN: poolReg.length, poolAllN: poolAll.length, avg: allRegAvg,
+      bestWeeks: regRows.slice().sort((a, b) => b.adj - a.adj || a.y - b.y).slice(0, 25), worstWeeks: regRows.slice().sort((a, b) => a.adj - b.adj || a.y - b.y).slice(0, 25),
+      quant: q => poolReg[Math.min(poolReg.length - 1, Math.max(0, Math.round(q * (poolReg.length - 1))))], pool: poolReg, poolAll };
+
     return { owners, games, rows, seasons, years, lastYear, doneYears, liveYear, leaguePPG, champs, finals, career, h2h, records, ROUND, seasonMap,
       scheduleSwap, weeklyRanks, winByScore, volatility, closeGames, winsRace, seedOutcomes, moves, gameLog,
-      awards, weekNums, byWeekNum, halves, weekGrid, startAfter, rankings, elo, beatShare, ELO: { K: ELO_K, KEEP: ELO_KEEP }, odds, timeMachine, eraScores, allRegAvg, poStreaks, droughts, legacy, LEGACY, rivalries, RIV_W };
+      awards, weekNums, byWeekNum, halves, weekGrid, startAfter, rankings, elo, beatShare, ELO: { K: ELO_K, KEEP: ELO_KEEP }, odds, timeMachine, eraScores, allRegAvg, poStreaks, droughts, legacy, LEGACY, rivalries, RIV_W, ffpi };
   }
 
   function d3range(a, b, step = 1) { const out = []; for (let x = a; x < b; x += step) out.push(x); return out; }

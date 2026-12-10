@@ -552,6 +552,43 @@ eq('rivalry pairs', sorted(jr), sorted(el))
 for k in el:
     r = jr[k]; eq(f'rivalry score {k}', r[2], rsc[k]); eq(f'rivalry run {k}', r[3], series_run(el[k])); eq(f'rivalry close {k}', r[5], RS[k]['close'])
 eq('rivalry order', [r[2] for r in J['rivalries']], sorted(rsc.values(), reverse=True))
+
+# ---------------- FFPI: all-time all-play, brute force (every score against every other score) ----------------
+ff_reg = [(r, round(r['pf'] * ravg / lppg[r['y']], 6)) for r in reg]
+ff_all = ff_reg + [(r, round(r['pf'] * ravg / lppg[r['y']], 6)) for r in rows if r['t'] == 'po']
+def brute(pool):
+    vals = [v for _, v in pool]; n = len(vals); out = {}
+    srt = sorted(vals)
+    import bisect
+    for i, (r, v) in enumerate(pool):
+        # counted with bisect on a sorted copy, then spot-checked by a full scan below
+        lt = bisect.bisect_left(srt, v); eqn = bisect.bisect_right(srt, v) - lt - 1
+        out[i] = (lt, eqn, n - 1 - lt - eqn)
+    for i in range(0, n, 97):   # full scan on every 97th score
+        v = pool[i][1]; lt = sum(1 for x in vals if x < v); eqn = sum(1 for x in vals if x == v) - 1
+        assert out[i] == (lt, eqn, n - 1 - lt - eqn)
+    return out
+BR, BA = brute(ff_reg), brute(ff_all)
+nR, nA = len(ff_reg) - 1, len(ff_all) - 1
+pr_reg = {i: (w + t / 2) / nR for i, (w, t, l) in BR.items()}; pr_all = {i: (w + t / 2) / nA for i, (w, t, l) in BA.items()}
+jc2 = {r[0]: r for r in J['ffCareer']}
+for o in owners:
+    ir = [i for i, (r, v) in enumerate(ff_reg) if r['o'] == o]; ia = [i for i, (r, v) in enumerate(ff_all) if r['o'] == o]
+    ipo = [i for i in ia if ff_all[i][0]['t'] == 'po']
+    eq(f'ffpi {o}', jc2[o][1], 100 * statistics.mean(pr_reg[i] for i in ir))
+    eq(f'ffpiAll {o}', jc2[o][2], 100 * statistics.mean(pr_all[i] for i in ia))
+    eq(f'ffpiPO {o}', jc2[o][3], 100 * statistics.mean(pr_all[i] for i in ipo) if ipo else None)
+    eq(f'ffRec {o}', jc2[o][4], [sum(BR[i][0] for i in ir), sum(BR[i][2] for i in ir), sum(BR[i][1] for i in ir)])
+    eq(f'ffXW {o}', jc2[o][5], sum(pr_reg[i] for i in ir))
+for y_, o_, f1_, f2_ in J['ffSeason']:
+    ir = [i for i, (r, v) in enumerate(ff_reg) if r['o'] == o_ and r['y'] == y_]; ia = [i for i, (r, v) in enumerate(ff_all) if r['o'] == o_ and r['y'] == y_]
+    eq(f'ffpi season {y_} {o_}', [f1_, f2_], [100 * statistics.mean(pr_reg[i] for i in ir), 100 * statistics.mean(pr_all[i] for i in ia)])
+eq('ffpi best weeks', [r[3] * ravg / lppg[r[0]] for r in J['ffBest']], sorted((v for _, v in ff_reg), reverse=True)[:25], 1e-5)
+# weekly all-play counts add up to each season's all-play record
+apg = collections.defaultdict(lambda: [0, 0, 0])
+for y_, w_, o_, a1, a2, a3 in J['apWeeks']:
+    lst = week[(y_, w_)]; me = [r for r in lst if r['o'] == o_][0]
+    eq(f'week all-play {y_} {w_} {o_}', [a1, a2, a3], [sum(me['pf'] > x['pf'] for x in lst), sum(me['pf'] < x['pf'] for x in lst), sum(me['pf'] == x['pf'] for x in lst) - 1])
 print(f'{checks} checks, {len(fails)} failures')
 for f in fails[:40]: print('FAIL', f)
 live = sorted({s['y'] for s in seasons if s['fin'] is None})

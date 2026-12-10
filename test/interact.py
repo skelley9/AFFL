@@ -17,7 +17,7 @@ async def main():
             else: await route.abort()
         await pg.route('**/*', handle)
         await pg.goto('http://site/index.html#overview'); await pg.wait_for_timeout(400)
-        for v in ['overview','top','standings','managers','compare','rivalries','luck','dives','weeks','awards','records','seasons','names','quiz','games','steeze']:
+        for v in ['overview','top','standings','managers','compare','rivalries','allplay','luck','dives','weeks','awards','records','seasons','names','quiz','games','steeze']:
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250)
         # compare: every pair against Skell, then swap
         await pg.evaluate("location.hash='compare'"); await pg.wait_for_timeout(200)
@@ -164,12 +164,43 @@ async def main():
         await pg.evaluate("location.hash='managers'"); await pg.wait_for_timeout(200)
         for v in await pg.eval_on_selector_all('#mg-sel option', 'els => els.map(e => e.value)'):
             await pg.select_option('#mg-sel', v); await pg.wait_for_timeout(30); await scan('manager ' + v)
+        # All-Play tab: modes, heatmap, explorer years, lists, distribution
+        await pg.evaluate("location.hash='allplay'"); await pg.wait_for_timeout(300)
+        for m in ['all','po','reg']:
+            await pg.click(f'#ap-car-mode button[data-v="{m}"]'); await pg.wait_for_timeout(60); await scan('allplay car ' + m)
+            n = await pg.eval_on_selector_all('#ap-car-table tbody tr', 'e => e.length')
+            if n < 10: errs.append(f'allplay career table has {n} rows in mode {m}')
+        await pg.click('#ap-car-all'); await pg.wait_for_timeout(60); await pg.click('#ap-hm-all'); await pg.wait_for_timeout(60); await scan('allplay all')
+        for y in await pg.eval_on_selector_all('#ap-yrs .chip', 'els => els.map(e => e.dataset.y)'):
+            await pg.click(f'#ap-yrs .chip[data-y="{y}"]'); await pg.wait_for_timeout(40); await scan('allplay season ' + y)
+            g = await pg.evaluate("[...document.querySelectorAll('#ap-grid tbody tr')].length")
+            t = await pg.evaluate("[...document.querySelectorAll('#ap-yr-table tbody tr')].length")
+            if g != t or g < 10: errs.append(f'allplay {y}: grid {g} rows vs table {t}')
+        cell = await pg.query_selector('#ap-hm [data-y]')
+        if cell:
+            await cell.click(); await pg.wait_for_timeout(200)
+        for sel in ['#ap-ss-mode', '#ap-wk-mode']:
+            for btn in await pg.query_selector_all(sel + ' button'):
+                await btn.click(); await pg.wait_for_timeout(40); await scan("allplay lists")
+        for v in (await pg.eval_on_selector_all('#ap-dist-sel option', 'els => els.map(e => e.value)'))[:25]:
+            await pg.select_option('#ap-dist-sel', v); await pg.wait_for_timeout(30); await scan('allplay dist ' + v)
+        # navigation: all-pages menu, section bar, section search
+        await pg.click('#menu-btn'); await pg.wait_for_timeout(80)
+        n = await pg.eval_on_selector_all('#menu-panel a', 'e => e.length')
+        if n != 17: errs.append(f'menu lists {n} pages, want 17')
+        await pg.click('#menu-panel a[href="#luck"]'); await pg.wait_for_timeout(300)
+        if not (await pg.evaluate("document.getElementById('menu-panel').hidden && location.hash==='#luck'")): errs.append('menu did not navigate and close')
+        await pg.evaluate("location.hash='allplay'"); await pg.wait_for_timeout(400)
+        tn = await pg.eval_on_selector_all('#v-allplay .toc button', 'e => e.length')
+        if tn < 5: errs.append(f'allplay section bar has {tn} chips')
+        await pg.fill('#jump', 'time machine'); await pg.wait_for_timeout(120); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(400)
+        if not (await pg.evaluate("location.hash.startsWith('#compare')")): errs.append('section search did not open compare: ' + await pg.evaluate('location.hash'))
         await pg.evaluate("location.hash='quiz'"); await pg.wait_for_timeout(200)
         for _ in range(150):   # answer many random questions; the explanation text is checked too
             await pg.evaluate("document.querySelector('.qz-opt') && document.querySelector('.qz-opt').click()"); await scan('quiz')
             await pg.evaluate("(document.getElementById('qz-next') || document.getElementById('qz-new')).click()")
         await pg.set_viewport_size({'width': 390, 'height': 844})
-        for v in ['overview','top','standings','seasons','dives','steeze','managers','records','rivalries','compare']:
+        for v in ['overview','top','standings','seasons','dives','steeze','managers','records','rivalries','compare','allplay']:
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250); await pg.evaluate(OPEN)
             if v == 'seasons':
                 ys = await pg.eval_on_selector_all('#yr-chips .chip', 'els => els.map(e => e.dataset.y)')
