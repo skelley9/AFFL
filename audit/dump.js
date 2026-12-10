@@ -39,6 +39,8 @@ out.odds = D.odds ? D.odds.teams.map(t => [N(t.o), t.seed, +t.qf.toFixed(9), +t.
 out.poStreaks = D.poStreaks.po.map(r => [N(r.o), r.len, r.start, r.end, r.active]); out.missStreaks = D.poStreaks.miss.map(r => [N(r.o), r.len, r.start, r.end, r.active]);
 out.droughts = D.droughts.map(d => [N(d.o), d.n, d.last]);
 { const C = D.rankings.allChamps; out.tm = []; C.forEach(a => C.forEach(b => out.tm.push([a.y, N(a.o), b.y, N(b.o), +D.timeMachine(a, b).p.toFixed(9)]))); }
+out.legacy = D.legacy.map(c => [N(c.o), +c.legacy.toFixed(6), c.doneN]);
+out.rivalries = D.rivalries.map(p => [N(p.a), N(p.b), +p.score.toFixed(6), p.run.len, N(p.run.who), +p.close.toFixed(6)]);
 // steeze
 out.sz = { table: S.table.map(t => ({ t: t.t, mgr: t.mgr, years: t.years, W: t.W, L: t.L, T: t.T, PF: t.PF, PA: t.PA, gold: t.gold, silver: t.silver, bronze: t.bronze, sg: t.sgWins, avgPlace: +t.avgPlace.toFixed(6) })),
   standings: S.standings.map(st => [st.y, st.line.map(l => [l.t, l.W, l.L, l.PF, l.PA, l.KP, l.seed])]),

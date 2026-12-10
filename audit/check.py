@@ -513,6 +513,45 @@ for ya, oa, yb, ob, p in J['tm']:
     A, B = era(ya, oa), era(yb, ob)
     w = sum(1 for x in A for z in B if x > z + 1e-9); t = sum(1 for x in A for z in B if abs(x - z) <= 1e-9)
     eq(f'time machine {ya} {oa} vs {yb} {ob}', p, (w + t / 2) / (len(A) * len(B)), 1e-6)
+
+# ---------------- Legacy Score ----------------
+pfmax = {y: max(s['PF'] for s in seasons if s['y'] == y) for y in years}
+leg = {}
+for o in owners:
+    ds = [s for s in seasons if s['o'] == o and s['fin'] is not None]
+    if not ds: continue
+    v = 0
+    for s in ds:
+        k = (s['y'], o)
+        v += [0, 1, 2, 3.5, 6, 10][X[k]['band']] + (1.5 if s['seed'] == 1 else 0) + (1.5 if s['PF'] == pfmax[s['y']] else 0) + 8 * (X[k]['ap'] - .5)
+    leg[o] = (v, len(ds))
+eq('legacy members', sorted(r[0] for r in J['legacy']), sorted(leg))
+for r in J['legacy']: eq(f'legacy {r[0]}', r[1:], list(leg[r[0]]))
+eq('legacy order', [r[1] for r in J['legacy']], sorted([v[0] for v in leg.values()], reverse=True))
+
+# ---------------- rivalries ranked ----------------
+pr = collections.defaultdict(list)
+for r in rows:
+    if r['t'] in ('reg', 'po') and r['o'] < r['opp']: pr[(r['o'], r['opp'])].append(r)
+el = {k: v for k, v in pr.items() if len(v) >= 10}
+def rstats(v):
+    W = sum(r['res'] == 'W' for r in v); L = sum(r['res'] == 'L' for r in v)
+    return dict(G=len(v), even=1 - abs(W - L) / len(v), po=sum(r['t'] == 'po' for r in v), close=sum(abs(r['pf'] - r['pa']) <= 10 for r in v) / len(v))
+RS = {k: rstats(v) for k, v in el.items()}
+rsc = {k: 100 * sum(w * prank([RS[j][m] for j in RS], RS[k][m]) for m, w in (('G', .35), ('even', .25), ('po', .20), ('close', .20))) for k in RS}
+def series_run(v):
+    v = sorted(v, key=lambda r: (r['y'], r['w'] if r['t'] == 'reg' else 20 + r['w'])); best = 0; cur = 0; who = None
+    for r in v:
+        if r['res'] == 'T': cur = 0; who = None; continue
+        if r['res'] == who: cur += 1
+        else: who = r['res']; cur = 1
+        best = max(best, cur)
+    return best
+jr = {tuple(sorted((r[0], r[1]))): r for r in J['rivalries']}
+eq('rivalry pairs', sorted(jr), sorted(el))
+for k in el:
+    r = jr[k]; eq(f'rivalry score {k}', r[2], rsc[k]); eq(f'rivalry run {k}', r[3], series_run(el[k])); eq(f'rivalry close {k}', r[5], RS[k]['close'])
+eq('rivalry order', [r[2] for r in J['rivalries']], sorted(rsc.values(), reverse=True))
 print(f'{checks} checks, {len(fails)} failures')
 for f in fails[:40]: print('FAIL', f)
 live = sorted({s['y'] for s in seasons if s['fin'] is None})

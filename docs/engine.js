@@ -467,9 +467,41 @@
     poStreaks.po.sort(byLen); poStreaks.miss.sort(byLen);
     const droughts = career.filter(c => c.active).map(c => ({ o: c.o, n: c.titleDrought, last: c.titles.length ? c.titles[c.titles.length - 1] : null })).sort((a, b) => b.n - a.n || a.o - b.o);
 
+    // ===== Legacy Score: a Hall of Fame style point total over completed seasons =====
+    const LEGACY = { band: [0, 1, 2, 3.5, 6, 10], topSeed: 1.5, pfCrown: 1.5, apPer: 8 };
+    career.forEach(c => {
+      const ds = c.seasons.filter(s => s.done);
+      const parts = { result: ds.reduce((a, s) => a + LEGACY.band[s.band], 0), seeds: LEGACY.topSeed * ds.filter(s => s.seed === 1).length,
+        crowns: LEGACY.pfCrown * ds.filter(s => s.pfLeader).length, reg: ds.reduce((a, s) => a + LEGACY.apPer * (s.apPct - .5), 0) };
+      c.legacyParts = parts; c.legacy = parts.result + parts.seeds + parts.crowns + parts.reg; c.legacyPer = ds.length ? c.legacy / ds.length : null; c.doneN = ds.length;
+    });
+    const legacy = career.filter(c => c.doneN).slice().sort((a, b) => b.legacy - a.legacy || a.o - b.o);
+
+    // ===== rivalries ranked: 10+ meetings (regular season and playoffs) =====
+    const H0 = h2h();
+    const pairs = [];
+    owners.forEach(a => owners.forEach(b => { if (a.id < b.id && H0[a.id][b.id].G >= 10) pairs.push({ a: a.id, b: b.id, c: H0[a.id][b.id] }); }));
+    pairs.forEach(p => {
+      const gs = p.c.games.slice().sort((x, y) => x.y - y.y || (x.type === 'reg' ? x.wk : 20 + x.wk) - (y.type === 'reg' ? y.wk : 20 + y.wk));
+      p.gs = gs; p.close = gs.filter(r => Math.abs(r.pf - r.pa) <= 10).length / gs.length; p.even = 1 - Math.abs(p.c.W - p.c.L) / p.c.G;
+      p.finals = gs.filter(r => r.type === 'po' && r.wk === 4);
+      // longest run of wins by one side inside the series (a tie ends it)
+      let best = { len: 0 }, cur = null;
+      gs.forEach(r => { if (r.res === 'T') { cur = null; return; } const who = r.res === 'W' ? p.a : p.b; if (cur && cur.who === who) { cur.len++; cur.end = r; } else { cur = { who, len: 1, start: r, end: r }; } if (cur.len > best.len) best = { ...cur }; });
+      p.run = best;
+      p.bigA = gs.filter(r => r.res === 'W').sort((x, y) => (y.pf - y.pa) - (x.pf - x.pa))[0] || null;
+      p.bigB = gs.filter(r => r.res === 'L').sort((x, y) => (y.pa - y.pf) - (x.pa - x.pf))[0] || null;
+      p.closest = gs.slice().sort((x, y) => Math.abs(x.pf - x.pa) - Math.abs(y.pf - y.pa) || x.y - y.y)[0];
+    });
+    const rp = { G: pairs.map(p => p.c.G), even: pairs.map(p => p.even), po: pairs.map(p => p.c.po), close: pairs.map(p => p.close) };
+    const RIV_W = { G: .35, even: .25, po: .20, close: .20 };
+    pairs.forEach(p => { p.parts = { G: pctile(rp.G, p.c.G), even: pctile(rp.even, p.even), po: pctile(rp.po, p.c.po), close: pctile(rp.close, p.close) };
+      p.score = 100 * Object.keys(RIV_W).reduce((a, k) => a + RIV_W[k] * p.parts[k], 0); });
+    const rivalries = pairs.sort((x, y) => y.score - x.score || x.a - y.a || x.b - y.b);
+
     return { owners, games, rows, seasons, years, lastYear, doneYears, liveYear, leaguePPG, champs, finals, career, h2h, records, ROUND, seasonMap,
       scheduleSwap, weeklyRanks, winByScore, volatility, closeGames, winsRace, seedOutcomes, moves, gameLog,
-      awards, weekNums, byWeekNum, halves, weekGrid, startAfter, rankings, elo, beatShare, ELO: { K: ELO_K, KEEP: ELO_KEEP }, odds, timeMachine, eraScores, allRegAvg, poStreaks, droughts };
+      awards, weekNums, byWeekNum, halves, weekGrid, startAfter, rankings, elo, beatShare, ELO: { K: ELO_K, KEEP: ELO_KEEP }, odds, timeMachine, eraScores, allRegAvg, poStreaks, droughts, legacy, LEGACY, rivalries, RIV_W };
   }
 
   function d3range(a, b, step = 1) { const out = []; for (let x = a; x < b; x += step) out.push(x); return out; }

@@ -137,6 +137,21 @@ async def main():
         await pg.select_option('#mg-sel', await pg.evaluate("document.querySelectorAll('#mg-sel option')[3].value")); await pg.wait_for_timeout(100)
         if not (await pg.evaluate("location.hash")).startswith('#managers/'): errs.append('manager pick did not update the link')
         if await pg.evaluate("document.querySelectorAll('#mg-stories > li').length") < 1 or not await pg.evaluate("!!document.querySelector('#ch-mg-elo svg')"): errs.append('manager extras missing')
+        # Legacy rankings and best rivalries: every story opened and scanned
+        await pg.evaluate("location.hash='standings'"); await pg.wait_for_timeout(250)
+        await pg.click('#lg-more'); await pg.wait_for_timeout(50)
+        for m in ['per', 'tot']:
+            await pg.click(f'#lg-mode button[data-v="{m}"]'); await pg.wait_for_timeout(50); await pg.evaluate(OPEN); await scan('legacy ' + m)
+        if await pg.evaluate("document.querySelectorAll('#lg-list > li').length") < 20: errs.append('LEGACY list short')
+        await pg.evaluate("location.hash='rivalries'"); await pg.wait_for_timeout(250)
+        await pg.click('#rv-more'); await pg.wait_for_timeout(50); await pg.evaluate(OPEN); await scan('rivalries list')
+        if await pg.evaluate("document.querySelectorAll('#rv-list > li').length") != 25: errs.append('RIVALRY list should show 25')
+        await pg.click('#rv-list .rv-open'); await pg.wait_for_timeout(150)
+        # every completed season's bracket has one box per playoff game
+        bad = await pg.evaluate('''(async () => { const raw = await (await fetch('data.json')).json(); const AFFL_PO = {}; raw.games.forEach(g => { if (g[1] === 1) AFFL_PO[g[0]] = (AFFL_PO[g[0]] || 0) + 1; });
+          const AFFL_YEARS = Object.keys(AFFL_PO).map(Number).filter(y => raw.seasons.some(s => s[0] === y && s[3] === 1)); const out = []; for (const y of AFFL_YEARS) { location.hash = 'seasons/' + y; await new Promise(r => setTimeout(r, 60));
+          const want = AFFL_PO[y], got = document.querySelectorAll('#yr-brk .brk-g').length; if (want && got !== want) out.push(y + ':' + got + '/' + want); } return out; })()''')
+        if bad: errs.append(f'BRACKET box counts off: {bad}')
         # Elo chips
         await pg.evaluate("location.hash='dives'"); await pg.wait_for_timeout(250)
         for o in await pg.eval_on_selector_all('#elo-chips .chip[aria-pressed=false]', 'els => els.slice(0, 5).map(e => e.dataset.o)'):
@@ -154,7 +169,7 @@ async def main():
             await pg.evaluate("document.querySelector('.qz-opt') && document.querySelector('.qz-opt').click()"); await scan('quiz')
             await pg.evaluate("(document.getElementById('qz-next') || document.getElementById('qz-new')).click()")
         await pg.set_viewport_size({'width': 390, 'height': 844})
-        for v in ['overview','top','standings','seasons','dives','steeze','managers','records']:
+        for v in ['overview','top','standings','seasons','dives','steeze','managers','records','rivalries','compare']:
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250); await pg.evaluate(OPEN)
             if v == 'seasons':
                 ys = await pg.eval_on_selector_all('#yr-chips .chip', 'els => els.map(e => e.dataset.y)')

@@ -318,6 +318,23 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
 .tm-big .s { font-size: .82rem; color: var(--muted); }
 #to-top { position: fixed; right: 16px; bottom: 16px; z-index: 30; border-radius: 999px; padding: 9px 13px; box-shadow: 0 4px 14px rgba(0,0,0,.18); opacity: 0; pointer-events: none; transition: opacity .2s; }
 #to-top.on { opacity: 1; pointer-events: auto; }
+/* legacy bar, bracket */
+.lg-bar { display: flex; height: 6px; margin-top: 5px; border-radius: 3px; overflow: hidden; background: var(--bg); max-width: 420px; }
+.lg-bar i { display: block; height: 100%; }
+.brk { position: relative; min-width: 100%; }
+.brk svg { position: absolute; left: 0; top: 0; }
+.brk svg path { fill: none; stroke: var(--line); stroke-width: 2; }
+.brk-h { position: absolute; top: 0; font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+.brk-g { position: absolute; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); display: grid; align-content: center; padding: 3px 8px; font-size: .86rem; }
+.brk-g.f { border-color: var(--gold); }
+.brk-g > div { display: grid; grid-template-columns: 1.6em 1fr auto; gap: 6px; align-items: center; color: var(--muted); }
+.brk-g > div .linkish { font-weight: 500; color: var(--ink-2); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brk-g > div.w .linkish, .brk-g > div.w .sc2 { font-weight: 800; color: var(--ink); }
+.brk-g .sd { font-size: .72rem; text-align: right; }
+.brk-g small { position: absolute; right: 8px; bottom: -15px; font-size: .68rem; color: var(--muted); }
+.brk-champ { position: absolute; display: grid; background: var(--gold-soft); color: var(--gold); border-radius: 8px; padding: 4px 12px; }
+.brk-champ span { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; }
+.brk-champ b { font-family: var(--display); font-size: 1.3rem; text-transform: uppercase; }
 /* top 25 */
 .tp-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .tp-list { list-style: none; margin: 6px 0 0; padding: 0; counter-reset: tp; }
@@ -442,6 +459,12 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
       <p class="lede">Tap a column to sort. Win% counts ties as half a win. "Pts vs avg" is how many points per game a manager scored above or below the league average in the seasons he played, so it is fair across scoring eras.</p>
     </div>
     <div class="card">
+      <div class="card-head"><div><h3>Legacy rankings</h3><p class="lede">A Hall of Fame point total over every completed season: playoff results (title 10, runner-up 6, semis 3.5, quarters 2, wild card 1), #1 seeds and points titles (1.5 each), and regular-season strength (8 × all-play above .500). Tap a manager for the case.</p></div>
+        <div class="seg" id="lg-mode"><button aria-pressed="true" data-v="tot">Career total</button><button aria-pressed="false" data-v="per">Per season</button></div></div>
+      <ol class="tp-list" id="lg-list"></ol>
+      <button class="linkish more" id="lg-more" style="font-weight:600">Show everyone</button>
+    </div>
+    <div class="card">
       <div class="card-head">
         <div class="controls">
           <div class="seg" id="st-mode"><button aria-pressed="true" data-v="reg">Regular season</button><button aria-pressed="false" data-v="po">Playoffs</button></div>
@@ -473,6 +496,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; color: var(--m
       <div class="scroll"><table class="mx" id="mx"></table></div>
       <div class="legend"><span><span class="ramp" id="mx-ramp"></span> Row manager's win% vs column</span></div>
     </div>
+    <div class="card"><h3>The best rivalries</h3><p class="lede">Series with 10+ meetings, scored on how often they have played (35%), how even the series is (25%), playoff meetings (20%) and how many games were within 10 points (20%), each as a percentile. Tap one for its story.</p><ol class="tp-list" id="rv-list"></ol><button class="linkish more" id="rv-more" style="font-weight:600">Show top 25</button></div>
     <div class="card" id="series-card"></div>
     <div class="grid3" id="rival-boards"></div>
   </section>
@@ -1015,6 +1039,34 @@ function drawTopChart() {
   d3.select(el).append('div').attr('class', 'legend').html(`<span><span class="sw" style="background:${dot};border-radius:50%"></span>A season</span><span><span class="sw" style="background:${gold};border-radius:50%"></span>Champion</span>${data.some(s => !s.done) ? `<span><span class="sw" style="box-shadow:inset 0 0 0 2px ${acc};border-radius:50%"></span>${D.liveYear}, playoffs live</span>` : ''}${top.size ? '<span>Labeled: top 5</span>' : ''}`);
 }
 
+// ---------- playoff bracket for a completed season
+function drawBracket(y) {
+  const el = $('#yr-brk'); if (!el) return;
+  const po = D.games.filter(g => g.y === y && g.type === 'po'), seed = o => D.seasons.find(s => s.y === y && s.o === o).seed;
+  const fin = po.find(g => g.wk === 4); if (!fin) { el.innerHTML = ''; return; }
+  const minWk = d3.min(po, g => g.wk), BW = 190, BH = 54, GAP = 44, UNIT = 66;
+  let slot = 0; const nodes = [];
+  const build = (g) => {
+    const kids = [g.w, g.l].sort((a, b) => seed(a) - seed(b)).map(o => po.find(x => x.wk === g.wk - 1 && (x.w === o || x.l === o))).filter(Boolean).map(build);
+    const n = { g, kids, y: kids.length ? d3.mean(kids, k => k.y) : slot++ * UNIT };
+    nodes.push(n); return n;
+  };
+  build(fin);
+  const H = slot * UNIT, cols = 4 - minWk + 1, W = cols * (BW + GAP) + 150;
+  const xOf = g => (g.wk - minWk) * (BW + GAP);
+  const line = (o, g) => { const win = g.w === o, s2 = win ? g.ws : g.ls, tk = g.tank === o ? AST : '';
+    return `<div class="${win ? 'w' : ''}"><span class="sd">${seed(o)}</span><button class="linkish" data-mgr="${o}">${esc(NICK(o))}</button><span class="sc2">${sc(s2)}${tk}</span></div>`; };
+  const heads = d3.range(minWk, 5).map(wk => `<div class="brk-h" style="left:${xOf({ wk })}px;width:${BW}px">${D.ROUND[wk]}</div>`).join('');
+  const boxes = nodes.map(n => { const g = n.g, top = [g.w, g.l].sort((a, b) => seed(a) - seed(b));
+    return `<div class="brk-g ${g.wk === 4 ? 'f' : ''}" style="left:${xOf(g)}px;top:${n.y + 22}px;width:${BW}px;height:${BH}px">${top.map(o => line(o, g)).join('')}${g.tie && g.tb != null ? '<small>tiebreaker</small>' : ''}</div>`; }).join('');
+  const paths = nodes.flatMap(n => n.kids.map(k => { const x1 = xOf(k.g) + BW, y1 = k.y + 22 + BH / 2, x2 = xOf(n.g), y2 = n.y + 22 + BH / 2, xm = x1 + GAP / 2;
+    return `<path d="M${x1},${y1}H${xm}V${y2}H${x2}" />`; })).join('');
+  const champ = fin.w, fn = nodes.find(n => n.g === fin);
+  el.style.width = W + 'px'; el.style.height = (H + 30) + 'px';
+  el.innerHTML = `${heads}<svg width="${W}" height="${H + 30}">${paths}<path d="M${xOf(fin) + BW},${fn.y + 22 + BH / 2}H${xOf(fin) + BW + 18}" /></svg>${boxes}
+    <div class="brk-champ" style="left:${xOf(fin) + BW + 22}px;top:${fn.y + 22 + BH / 2 - 22}px"><span>Champion</span><b>${esc(NICK(champ))}</b></div>`;
+}
+
 // ---------- live playoff odds
 function drawOdds(el) {
   const O = D.odds, T = O.teams, bySeed = sd => T.find(t => t.seed === sd);
@@ -1173,7 +1225,40 @@ function drawScoring() {
 }
 
 // ---------- STANDINGS
+const LEG_LBL = { result: 'Playoff results', seeds: '#1 seeds', crowns: 'Points titles', reg: 'Regular-season strength' };
+function legacyStory(c) {
+  const ds = c.seasons.filter(s => s.done), L = D.legacy, n = L.length, rk = L.indexOf(c) + 1;
+  const perRk = 1 + L.filter(x => x.legacyPer > c.legacyPer + 1e-9).length;
+  const p = c.legacyParts, bands = [0, 1, 2, 3, 4, 5].map(b => ds.filter(s => s.band === b).length);
+  const best = ds.slice().sort((a, b) => b.score - a.score)[0];
+  const out = [];
+  out.push(`<b>${ordinal(rk)} of ${n}</b> with ${f1(c.legacy)} points over ${c.doneN} completed season${c.doneN === 1 ? '' : 's'} (${f1(c.legacyPer)} a season, ${ordinal(perRk)}).`);
+  out.push(c.titles.length ? `${c.titles.length} title${c.titles.length > 1 ? 's' : ''} (${c.titles.join(', ')})${bands[4] ? `, ${bands[4]} more title-game loss${bands[4] > 1 ? 'es' : ''}` : ''}.` : bands[4] ? `No title, but ${bands[4]} title-game appearance${bands[4] > 1 ? 's' : ''}.` : 'No title-game appearances yet.');
+  out.push(`Playoff exits: ${[[3, 'semis'], [2, 'quarters'], [1, 'wild card']].filter(([b]) => bands[b]).map(([b, t]) => `${bands[b]} in the ${t}`).join(', ') || 'none before the final'}; missed ${bands[0]} time${bands[0] === 1 ? '' : 's'}.`);
+  const ts = ds.filter(s => s.seed === 1).map(s => s.y), cr = ds.filter(s => s.pfLeader).map(s => s.y);
+  if (ts.length || cr.length) out.push(`${ts.length ? `#1 seed in ${ts.join(', ')}` : ''}${ts.length && cr.length ? '; ' : ''}${cr.length ? `points title in ${cr.join(', ')}` : ''}.`);
+  const ap = ds.reduce((a, s) => a + s.apPct, 0) / ds.length;
+  out.push(`Average all-play ${pct(ap)} (${p.reg >= 0 ? '+' : '−'}${f1(Math.abs(p.reg))} points).${best ? ` Best season: ${best.y} (Season Score ${f1(best.score)}).` : ''} Peak Elo ${Math.round(c.eloPeak)}.`);
+  return out.join(' ');
+}
+function drawLegacy() {
+  const per = $('#lg-mode button[aria-pressed="true"]').dataset.v === 'per', all = R.standings.lgAll;
+  const L = D.legacy.filter(c => !per || c.doneN >= 5).slice().sort((a, b) => per ? b.legacyPer - a.legacyPer : b.legacy - a.legacy);
+  const maxV = d3.max(D.legacy, c => c.legacy), cols = { result: 'var(--gold)', seeds: 'var(--s2)', crowns: 'var(--s3)', reg: 'var(--accent)' };
+  $('#lg-list').innerHTML = L.slice(0, all ? L.length : 10).map((c, i) => `<li><details><summary><span class="rk">${i + 1}</span>
+    <span class="who2"><span class="t1"><span>${esc(NICK(c.o))}</span>${c.titles.length ? `<span class="rings">${ringStr(c.titles.length)}</span>` : ''}${c.active ? '' : '<span class="dim" style="font-size:.78rem;font-weight:500">retired</span>'}</span>
+      <span class="lg-bar">${Object.keys(LEG_LBL).filter(k => c.legacyParts[k] > 0).map(k => `<i style="width:${(c.legacyParts[k] / maxV * 100).toFixed(2)}%;background:${cols[k]}" title="${LEG_LBL[k]} ${f1(c.legacyParts[k])}"></i>`).join('')}</span></span>
+    <span class="val">${f1(per ? c.legacyPer : c.legacy)}<small>${per ? 'Per season' : 'Points'}</small></span><span class="chev" aria-hidden="true">›</span></summary>
+    <div class="tp-body"><p>${legacyStory(c)}</p><div class="tp-parts">${Object.keys(LEG_LBL).map(k => `<div class="tp-part">${LEG_LBL[k]} <span class="dim" style="text-transform:none">${sgn(c.legacyParts[k])}</span><div class="bar nomid"><i style="width:${Math.max(0, c.legacyParts[k] / maxV * 100).toFixed(1)}%;background:${cols[k]}"></i></div></div>`).join('')}</div>
+    <div class="tp-links">${mgr(c.o).replace('>' + esc(NICK(c.o)) + '<', '>' + esc(NICK(c.o)) + '\'s profile<')}</div></div></details></li>`).join('');
+  $('#lg-more').textContent = all ? 'Show top 10' : 'Show everyone';
+  $('#lg-more').hidden = L.length <= 10;
+}
 R.standings = function () {
+  R.standings.lgAll = false;
+  $('#lg-more').onclick = () => { R.standings.lgAll = !R.standings.lgAll; drawLegacy(); };
+  document.querySelectorAll('#lg-mode button').forEach(b => b.onclick = () => { document.querySelectorAll('#lg-mode button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawLegacy(); });
+  drawLegacy();
   const state = { mode: 'reg', reg: { k: 'pct', asc: false }, po: { k: 'titles', asc: false } };
   const segBtns = document.querySelectorAll('#st-mode button');
   segBtns.forEach(b => b.onclick = () => { state.mode = b.dataset.v; segBtns.forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
@@ -1200,6 +1285,7 @@ R.standings = function () {
       { k: 'bestsc', h: 'Best score', v: r => r.bestScore, f: r => r.bestScore == null ? '–' : f1(r.bestScore), title: 'Best single Season Score' },
       { k: 'elo', h: 'Elo', v: r => r.elo, f: r => Math.round(r.elo), title: 'Power rating after their most recent game (1500 is average). See Deep Dives' },
       { k: 'elopk', h: 'Peak Elo', v: r => r.eloPeak, f: r => Math.round(r.eloPeak), title: 'Highest power rating ever reached' },
+      { k: 'legacy', h: 'Legacy', v: r => r.doneN ? r.legacy : null, f: r => r.doneN ? f1(r.legacy) : '–', title: 'Legacy points (see Legacy rankings above)' },
     ];
     const poCols = [
       { k: 'rank', h: '#', f: (r, i) => `<span class="rank">${i + 1}</span>` },
@@ -1418,7 +1504,39 @@ R.rivalries = function () {
     boards(H);
   }
   draw();
+  R.rivalries.refresh = () => { if (selA != null) series(selA, selB, D.h2h({ cons: $('#mx-cons').checked })); };
+  R.rivalries.open = (a, b) => { selA = a; selB = b; draw(); $('#series-card').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  R.rivalries.rvAll = false;
+  $('#rv-more').onclick = () => { R.rivalries.rvAll = !R.rivalries.rvAll; drawRivalList(); };
+  drawRivalList();
 };
+const RIV_LBL = { G: 'Meetings', even: 'Even series', po: 'Playoff meetings', close: 'Close games' };
+const rGame = r => `${r.y} ${r.g.label}`;
+function rivalStory(p) {
+  const a = p.a, b = p.b, c = p.c, A = esc(NICK(a)), B = esc(NICK(b));
+  const lead = c.W > c.L ? `${A} leads ${rec(c.W, c.L, c.T)}` : c.W < c.L ? `${B} leads ${rec(c.L, c.W, c.T)}` : `Dead even at ${rec(c.W, c.L, c.T)}`;
+  const po = p.gs.filter(r => r.type === 'po'), out = [];
+  out.push(`<b>${lead}</b> over ${c.G} meetings since ${p.gs[0].y}. Average score ${f1(c.PF / c.G)}–${f1(c.PA / c.G)} (${A} first). ${Math.round(p.close * 100)}% of games were decided by 10 or fewer.`);
+  if (po.length) out.push(`Playoffs: ${po.map(r => `${r.y} ${D.ROUND[r.wk].toLowerCase()}, ${r.res === 'W' ? A : B} ${sc(Math.max(r.pf, r.pa))}–${sc(Math.min(r.pf, r.pa))}${r.g.tb != null && r.g.tie ? ' (tiebreaker)' : ''}`).join('; ')}.`);
+  else out.push('They have never met in the playoffs.');
+  if (p.finals.length) out.push(`<b>${p.finals.length} title-game meeting${p.finals.length > 1 ? 's' : ''}.</b>`);
+  if (p.run.len >= 3) out.push(`Longest run: ${esc(NICK(p.run.who))} won ${p.run.len} straight (${rGame(p.run.start)} to ${rGame(p.run.end)}).`);
+  const bw = (r, w) => r ? `${w} ${sc(Math.max(r.pf, r.pa))}–${sc(Math.min(r.pf, r.pa))} in ${rGame(r)}` : null;
+  const bigs = [bw(p.bigA, A), bw(p.bigB, B)].filter(Boolean);
+  if (bigs.length) out.push(`Biggest wins: ${bigs.join('; ')}.`);
+  const cl = p.closest; out.push(`Closest: ${cl.res === 'T' ? 'a tie' : (cl.res === 'W' ? A : B) + ' by ' + sc(Math.abs(cl.pf - cl.pa))}, ${sc(Math.max(cl.pf, cl.pa))}–${sc(Math.min(cl.pf, cl.pa))} in ${rGame(cl)}.`);
+  return out.join(' ');
+}
+function drawRivalList() {
+  const all = R.rivalries.rvAll, L = D.rivalries.slice(0, all ? 25 : 10);
+  $('#rv-list').innerHTML = L.map((p, i) => `<li><details><summary><span class="rk">${i + 1}</span>
+    <span class="who2"><span class="t1"><span>${esc(NICK(p.a))} vs ${esc(NICK(p.b))}</span>${p.finals.length ? '<span class="pill gold">Title game</span>' : ''}</span><span class="t2">${rec(p.c.W, p.c.L, p.c.T)} · ${p.c.G} games · ${p.c.po} in the playoffs</span></span>
+    <span class="val">${f1(p.score)}<small>Rivalry</small></span><span class="chev" aria-hidden="true">›</span></summary>
+    <div class="tp-body"><p>${rivalStory(p)}</p><div class="tp-parts">${Object.keys(RIV_LBL).map(k => `<div class="tp-part">${RIV_LBL[k]} <span class="dim" style="text-transform:none">${Math.round(p.parts[k] * 100)}</span><div class="bar nomid"><i style="width:${(p.parts[k] * 100).toFixed(1)}%"></i></div></div>`).join('')}</div>
+    <div class="tp-links"><button class="linkish rv-open" data-a="${p.a}" data-b="${p.b}">Every game in this series</button></div></div></details></li>`).join('');
+  $('#rv-list').querySelectorAll('.rv-open').forEach(bt => bt.onclick = () => R.rivalries.open(+bt.dataset.a, +bt.dataset.b));
+  $('#rv-more').textContent = all ? 'Show top 10' : 'Show top 25';
+}
 function series(a, b, H) {
   const c = H[a][b];
   const gs = c.games.slice().sort((x, y) => y.y - x.y || ord(y) - ord(x));
@@ -1590,6 +1708,7 @@ ${ch ? `    <div class="tiles" style="margin-top:14px">
     ${live && !rounds.length ? '' : `<div class="card"><h3>Playoffs</h3>${rounds.map(([wk, gs]) => `<h4 style="margin:12px 0 2px;font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)">${D.ROUND[wk]}</h4><div class="gl">${gs.map(g => gameRow(g, true)).join('')}</div>`).join('')}</div>`}
   </div>
   ${live && D.odds && D.odds.y === y ? '<div class="card" id="yr-odds"></div>' : ''}
+  ${rounds.length && !live ? '<div class="card"><h3>The bracket</h3><p class="lede">Higher seed on top. Winners in bold; tap a name for the profile.</p><div class="scroll"><div class="brk" id="yr-brk"></div></div></div>' : ''}
   <div class="card"><h3>Team by team</h3><p class="lede">Tap a team for its season story. ${live ? 'Ordered by seed.' : 'Ordered by finish.'}</p><ol class="tp-list" id="yr-stories"></ol></div>
   <div class="card"><h3>Luck check</h3><p class="lede">Actual wins vs all-play expected wins. ${ss.filter(s => Math.abs(s.luck - luckiest.luck) < 1e-9).map(s => mgr(s.o)).join(' and ')} got the softest schedule (${sgn(luckiest.luck)}); ${ss.filter(s => Math.abs(s.luck - unl.luck) < 1e-9).map(s => mgr(s.o)).join(' and ')} the cruelest (${sgn(unl.luck)}).</p><div class="chart" id="ch-yr-luck"></div></div>
   <div class="card"><h3>How these seasons rank all-time</h3><p class="lede">Each team's ${y} regular season against all ${D.seasons.length} seasons in league history. 1st is best; for luck, 1st is luckiest. Ties share a rank.</p><div class="scroll"><table id="yr-ranks"></table></div></div>`;
@@ -1619,6 +1738,7 @@ ${ch ? `    <div class="tiles" style="margin-top:14px">
     { k: 'sc', h: live ? 'Reg score' : 'Score', v: s => live ? s.regScore : s.score, f: s => f1(live ? s.regScore : s.score), title: live ? 'Regular-season score, 0 to 100 (Top 25 tab)' : 'Season Score, 0 to 100 (Top 25 tab)' },
   ], ss, { k: live ? 'seed' : 'fin', asc: true });
   if ($('#yr-odds')) drawOdds($('#yr-odds'));
+  if ($('#yr-brk')) drawBracket(y);
   $('#yr-stories').innerHTML = ss.slice().sort((a, b) => live ? a.seed - b.seed : a.fin - b.fin).map(s => `<li><details><summary><span class="rk">${live ? s.seed : s.fin}</span><span class="who2"><span class="t1"><span>${esc(NICK(s.o))}</span>${s.champ ? '<span class="pill gold">Champ</span>' : ''}</span><span class="t2">${esc(s.team)} · ${D.rec(s)} · ${resultTxt(s)}</span></span><span class="val">${f1(live ? s.regScore : s.score)}<small>${live ? 'Reg score' : 'Score'}</small></span><span class="chev" aria-hidden="true">›</span></summary><div class="tp-body"><p>${seasonStory(s, s.poGames.length ? 'po' : null)}</p>${s.parts ? partsHTML(s) : ''}</div></details></li>`).join('');
   drawYrLuck(y);
   addSeasonRace(y);
