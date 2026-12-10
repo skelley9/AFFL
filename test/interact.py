@@ -58,6 +58,36 @@ async def main():
         # managers: open Ryan via link
         await pg.evaluate("location.hash='managers'"); await pg.wait_for_timeout(200)
         print('names goodnight rows', n1, '| quiz rounds', rounds, '|', g1, '|', g2)
+        # rendered text must never show a broken value (e.g. "nullth" for a season whose playoffs are still going),
+        # and no page may scroll sideways on a phone
+        import re
+        BAD = re.compile(r'\b(undefined|NaN|null|Infinity)\b|nullth|\[object')
+        async def scan(tag):
+            for line in (await pg.evaluate("document.querySelector('.view.on').innerText")).split('\n'):
+                if BAD.search(line): errs.append(f'BADTEXT {tag}: {line.strip()[:120]}')
+        for v in ['overview','standings','luck','records','awards','dives','weeks','names','steeze']:
+            await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(200); await scan(v)
+        await pg.evaluate("location.hash='seasons'"); await pg.wait_for_timeout(200)
+        for y in await pg.eval_on_selector_all('#yr-chips .chip', 'els => els.map(e => e.dataset.y)'):
+            await pg.click(f'#yr-chips .chip[data-y="{y}"]'); await pg.wait_for_timeout(40); await scan('season ' + y)
+        await pg.evaluate("location.hash='managers'"); await pg.wait_for_timeout(200)
+        for v in await pg.eval_on_selector_all('#mg-sel option', 'els => els.map(e => e.value)'):
+            await pg.select_option('#mg-sel', v); await pg.wait_for_timeout(30); await scan('manager ' + v)
+        await pg.evaluate("location.hash='quiz'"); await pg.wait_for_timeout(200)
+        for _ in range(150):   # answer many random questions; the explanation text is checked too
+            await pg.evaluate("document.querySelector('.qz-opt') && document.querySelector('.qz-opt').click()"); await scan('quiz')
+            await pg.evaluate("(document.getElementById('qz-next') || document.getElementById('qz-new')).click()")
+        await pg.set_viewport_size({'width': 390, 'height': 844})
+        for v in ['overview','standings','seasons','dives','steeze','managers','records']:
+            await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250)
+            if v == 'seasons':
+                ys = await pg.eval_on_selector_all('#yr-chips .chip', 'els => els.map(e => e.dataset.y)')
+            else: ys = [None]
+            for y in ys:
+                if y: await pg.click(f'#yr-chips .chip[data-y="{y}"]'); await pg.wait_for_timeout(60)
+                ov = await pg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+                if ov > 2: errs.append(f'OVERFLOW {v} {y or ""} {ov}px on a 390px phone')
+        errs = sorted(set(errs))
         print('ERRORS', errs)
         await b.close()
 asyncio.run(main())

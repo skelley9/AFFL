@@ -863,7 +863,7 @@ R.standings = function () {
       { k: 'ap', h: 'All-play', v: r => r.apPct, f: r => pct(r.apPct), title: 'Win% if you played every team every week' },
       { k: 'ppg', h: 'Pts/G', v: r => r.ppg, f: r => f1(r.ppg) },
       { k: 'plus', h: 'Pts vs avg', v: r => r.ppgPlus, f: r => `<span class="${r.ppgPlus >= 0 ? 'pos' : 'neg'}">${sgn(r.ppgPlus)}</span>` },
-      { k: 'diff', h: 'Pt diff', v: r => r.diff, f: r => `<span class="${r.diff >= 0 ? 'pos' : 'neg'}">${r.diff > 0 ? '+' : ''}${comma(r.diff)}</span>` },
+      { k: 'diff', h: 'Pt diff', v: r => r.diff, f: r => `<span class="${r.diff >= 0 ? 'pos' : 'neg'}">${r.diff > 0 ? '+' : r.diff < 0 ? '−' : ''}${comma(Math.abs(r.diff))}</span>` },
       { k: 'titles', h: 'Titles', v: r => r.titles.length * 100 + r.finals, f: r => r.titles.length || '<span class="dim">0</span>' },
       { k: 'apps', h: 'Playoffs', v: r => r.poApps / r.n, f: r => `${r.poApps}<span class="dim">/${r.n}</span>`, title: 'Playoff appearances / seasons' },
       { k: 'avgfin', h: 'Avg fin', v: r => avgV(r), asc: 1, f: r => avgF(r), title: 'Average finish, completed seasons only' },
@@ -1088,7 +1088,7 @@ R.luck = function () {
   sel.innerHTML = '<option value="-1">Nobody</option>' + D.career.slice().sort((a, b) => NICK(a.o).localeCompare(NICK(b.o))).map(c => `<option value="${c.o}">${esc(NICK(c.o))}</option>`).join('');
   sel.onchange = drawLuck;
   drawLuck(); drawCareerLuck();
-  const li = s => `<li><span class="r"><button class="linkish" data-yr="${s.y}" style="font-weight:500">'${String(s.y).slice(2)}</button></span><span class="v ${s.luck >= 0 ? 'pos' : 'neg'}">${sgn(s.luck)}</span><span class="d">${mgr(s.o)} went <b>${D.rec(s)}</b>, all-play says ${f1(s.xW)} wins. Finished ${ordinal(s.fin)}.</span></li>`;
+  const li = s => `<li><span class="r"><button class="linkish" data-yr="${s.y}" style="font-weight:500">'${String(s.y).slice(2)}</button></span><span class="v ${s.luck >= 0 ? 'pos' : 'neg'}">${sgn(s.luck)}</span><span class="d">${mgr(s.o)} went <b>${D.rec(s)}</b>, all-play says ${f1(s.xW)} wins. ${s.done ? 'Finished ' + ordinal(s.fin) : 'Playoffs in progress'}.</span></li>`;
   $('#luck-lists').innerHTML = `<div><h3 style="font-size:1rem">Luckiest</h3><ul class="rec-list">${D.records.lucky.slice(0, 6).map(li).join('')}</ul></div>
     <div><h3 style="font-size:1rem">Unluckiest</h3><ul class="rec-list">${D.records.unlucky.slice(0, 6).map(li).join('')}</ul></div>`;
 };
@@ -1208,7 +1208,7 @@ ${ch ? `    <div class="tiles" style="margin-top:14px">
       <div class="tile"><span>Last seed</span><b>${mgr(botS.o)}</b><small>${D.rec(botS)}</small></div>
 `}    </div>
   </div>
-  <div class="${live && !rounds.length ? '' : 'grid2'}">
+  <div class="${live && !rounds.length ? '' : 'grid2'}" style="min-width:0">
     <div class="card"><h3>${live ? 'Regular-season standings' : 'Final standings'}</h3><div class="scroll"><table id="yr-table"></table></div></div>
     ${live && !rounds.length ? '' : `<div class="card"><h3>Playoffs</h3>${rounds.map(([wk, gs]) => `<h4 style="margin:12px 0 2px;font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)">${D.ROUND[wk]}</h4><div class="gl">${gs.map(g => gameRow(g, true)).join('')}</div>`).join('')}</div>`}
   </div>
@@ -1334,7 +1334,7 @@ R.dives = function () {
   ysel.innerHTML = D.years.slice().reverse().map(y => `<option value="${y}">${y}</option>`).join('');
   ysel.onchange = drawSwap;
   $('#sw-ramp').innerHTML = d3.range(11).map(i => `<i style="background:${divColor(i / 10)}"></i>`).join('');
-  $('#seed-yrs').textContent = D.years.length;
+  $('#seed-yrs').textContent = D.doneYears.length;
   drawSwap();
 
   // --- points needed
@@ -1406,8 +1406,8 @@ function drawSwap() {
   const easy = colAvg[0], hard = colAvg[colAvg.length - 1];
   const sa = D.seasonMap.get(y + '-' + robbed.a), sb = D.seasonMap.get(y + '-' + blessed.a);
   $('#sw-notes').innerHTML = `
-    <div class="callout"><div class="lbl">Most robbed</div><div class="val">${mgr(robbed.a)} ${D.rec(sa)} → ${rec(robbed.c.W, robbed.c.L, robbed.c.T)}</div><div class="sub">with ${esc(NICK(robbed.b))}'s schedule, ${sgn(robbed.d, 0)} win${Math.abs(robbed.d) === 1 ? '' : 's'}</div></div>
-    <div class="callout"><div class="lbl">Dodged a bullet</div><div class="val">${mgr(blessed.a)} ${D.rec(sb)} → ${rec(blessed.c.W, blessed.c.L, blessed.c.T)}</div><div class="sub">with ${esc(NICK(blessed.b))}'s schedule, ${sgn(blessed.d, 0)} wins</div></div>
+    <div class="callout"><div class="lbl">Most robbed</div><div class="val">${mgr(robbed.a)} ${D.rec(sa)} → ${rec(robbed.c.W, robbed.c.L, robbed.c.T)}</div><div class="sub">with ${esc(NICK(robbed.b))}'s schedule, ${sgn(robbed.d, robbed.d % 1 ? 1 : 0)} win${Math.abs(robbed.d) === 1 ? '' : 's'}</div></div>
+    <div class="callout"><div class="lbl">Dodged a bullet</div><div class="val">${mgr(blessed.a)} ${D.rec(sb)} → ${rec(blessed.c.W, blessed.c.L, blessed.c.T)}</div><div class="sub">with ${esc(NICK(blessed.b))}'s schedule, ${sgn(blessed.d, blessed.d % 1 ? 1 : 0)} win${Math.abs(blessed.d) === 1 ? '' : 's'}</div></div>
     <div class="callout"><div class="lbl">Schedule-proof</div><div class="val">${mgr(proof.a)}</div><div class="sub">over .500 with ${proof.n} of ${ids.length} schedules</div></div>
     <div class="callout"><div class="lbl">Softest / toughest schedule</div><div class="val">${mgr(easy.b)} / ${mgr(hard.b)}</div><div class="sub">everyone else averages ${pct(easy.v)} with ${esc(NICK(easy.b))}'s, ${pct(hard.v)} with ${esc(NICK(hard.b))}'s</div></div>`;
 }
@@ -2009,7 +2009,7 @@ const QGEN = [
   () => { const c = pick(D.champs); return { q: `Who won the ${c.y} AFFL title?`, opts: mgrOptions(c.o, D.seasons.filter(s => s.y === c.y).map(s => s.o)), why: `${NICK(c.o)} won it as the ${ordinal(c.seed)} seed with ${c.team}, beating ${NICK(c.ru)} ${sc(c.final.ws)}–${sc(c.final.ls)}.` }; },
   () => { const c = pick(D.champs); return { q: `Who finished last in ${c.y}?`, opts: mgrOptions(c.last, D.seasons.filter(s => s.y === c.y).map(s => s.o)), why: `${NICK(c.last)} finished last (${D.rec(D.seasonMap.get(c.y + '-' + c.last))}).` }; },
   () => { const c = pick(D.champs); return { q: `Who was the #1 seed in ${c.y}?`, opts: mgrOptions(c.top, D.seasons.filter(s => s.y === c.y).map(s => s.o)), why: `${NICK(c.top)} was the #1 seed and finished ${ordinal(D.seasonMap.get(c.y + '-' + c.top).fin)}.` }; },
-  () => { const a = pick(D.awards.filter(x => x.pfLeader.length === 1)); const o = a.pfLeader[0]; const s = D.seasonMap.get(a.y + '-' + o); return { q: `Who led the league in points in ${a.y}?`, opts: mgrOptions(o, D.seasons.filter(x => x.y === a.y).map(x => x.o)), why: `${NICK(o)} scored ${comma(s.PF)} and finished ${ordinal(s.fin)}.` }; },
+  () => { const a = pick(D.awards.filter(x => x.pfLeader.length === 1)); const o = a.pfLeader[0]; const s = D.seasonMap.get(a.y + '-' + o); return { q: `Who led the league in points in ${a.y}?`, opts: mgrOptions(o, D.seasons.filter(x => x.y === a.y).map(x => x.o)), why: `${NICK(o)} scored ${comma(s.PF)} and ${s.done ? 'finished ' + ordinal(s.fin) : 'took the ' + ordinal(s.seed) + ' seed (playoffs in progress)'}.` }; },
   () => { const s = pick(D.seasons); const pool = D.seasons.filter(x => x.y === s.y && nameKey(x.team) !== nameKey(s.team)).map(x => x.o); return { q: `Whose team was called "${s.team}" in ${s.y}?`, opts: mgrOptions(s.o, pool), why: `That was ${NICK(s.o)}. It went ${D.rec(s)} and ${s.done ? 'finished ' + ordinal(s.fin) : 'made it as the ' + ordinal(s.seed) + ' seed (playoffs in progress)'}.` }; },
   () => { const a = pick(D.awards.filter(x => x.highGame.length === 1)); const r = a.highGame[0]; return { q: `Who put up the top score of ${a.y}: ${sc(r.pf)} points in ${r.g.label}?`, opts: mgrOptions(r.o, D.seasons.filter(x => x.y === a.y).map(x => x.o)), why: `${NICK(r.o)} scored ${sc(r.pf)} against ${NICK(r.opp)} and ${r.res === 'W' ? 'won' : r.res === 'L' ? 'somehow lost' : 'tied'}.` }; },
   () => { const H = D.h2h(); const pairs = []; for (let a = 0; a < H.length; a++) for (let b = a + 1; b < H.length; b++) { const c = H[a][b]; if (c.G >= 10 && c.W !== c.L) pairs.push([a, b, c]); }
