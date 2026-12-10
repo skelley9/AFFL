@@ -17,7 +17,7 @@ async def main():
             else: await route.abort()
         await pg.route('**/*', handle)
         await pg.goto('http://site/index.html#overview'); await pg.wait_for_timeout(400)
-        for v in ['overview','top','standings','managers','compare','rivalries','allplay','luck','dives','weeks','awards','records','seasons','names','quiz','comps','games','steeze']:
+        for v in ['overview','top','standings','managers','compare','rivalries','allplay','luck','trends','dives','weeks','awards','records','seasons','names','quiz','comps','games','steeze']:
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(250)
         # compare: every pair against Skell, then swap
         await pg.evaluate("location.hash='compare'"); await pg.wait_for_timeout(200)
@@ -66,7 +66,7 @@ async def main():
             for line in (await pg.evaluate("document.querySelector('.view.on').innerText")).split('\n'):
                 if BAD.search(line): errs.append(f'BADTEXT {tag}: {line.strip()[:120]}')
         OPEN = "document.querySelectorAll('.view.on details').forEach(d => d.open = true)"
-        for v in ['overview','standings','luck','records','awards','dives','weeks','names','steeze']:
+        for v in ['overview','standings','luck','trends','records','awards','dives','weeks','names','steeze']:
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(200); await scan(v)
         # Top 25: every list, both luck modes, every blurb opened; every chart mode; table filters
         await pg.evaluate("location.hash='top'"); await pg.wait_for_timeout(250)
@@ -187,7 +187,7 @@ async def main():
         # navigation: all-pages menu, section bar, section search
         await pg.click('#menu-btn'); await pg.wait_for_timeout(80)
         n = await pg.eval_on_selector_all('#menu-panel a', 'e => e.length')
-        if n != 18: errs.append(f'menu lists {n} pages, want 18')
+        if n != 19: errs.append(f'menu lists {n} pages, want 19')
         await pg.click('#menu-panel a[href="#luck"]'); await pg.wait_for_timeout(300)
         if not (await pg.evaluate("document.getElementById('menu-panel').hidden && location.hash==='#luck'")): errs.append('menu did not navigate and close')
         await pg.evaluate("location.hash='allplay'"); await pg.wait_for_timeout(400)
@@ -195,6 +195,36 @@ async def main():
         if tn < 5: errs.append(f'allplay section bar has {tn} chips')
         await pg.fill('#jump', 'time machine'); await pg.wait_for_timeout(120); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(400)
         if not (await pg.evaluate("location.hash.startsWith('#compare')")): errs.append('section search did not open compare: ' + await pg.evaluate('location.hash'))
+        # ---------- Trends: every Win Line control
+        await pg.evaluate("location.hash='trends'"); await pg.wait_for_timeout(500)
+        for sel in ['#wl-def', '#wl-pool', '#wl-ss-mode']:
+            for btn in await pg.query_selector_all(sel + ' button'):
+                await btn.click(); await pg.wait_for_timeout(60); await scan('trends ' + sel)
+        for sel in ['#wl-def', '#wl-pool']:
+            for btn in await pg.query_selector_all(sel + ' button'):
+                await btn.click(); await pg.wait_for_timeout(40)
+                for i in range(6):
+                    await pg.click(f'#wl-table thead th >> nth={i}'); await pg.wait_for_timeout(20)
+        await scan('trends sort')
+        # ---------- Current members only: every view, the subject of every table row and list item is a current member
+        await pg.evaluate("location.hash='overview'"); await pg.wait_for_timeout(300)
+        act = await pg.evaluate("__affl.D.career.filter(c => c.active).map(c => c.o)")
+        await pg.click('#cur-only'); await pg.wait_for_timeout(300)
+        for v in ['overview','top','standings','compare','rivalries','allplay','luck','trends','dives','weeks','awards','records','seasons','names','comps','games']:
+            await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(450)
+            await scan('current ' + v)
+            if not await pg.evaluate(f"!document.getElementById('cur-bar').hidden && document.getElementById('cur-bar').closest('#v-{v}') != null"): errs.append('current-members switch missing on ' + v)
+            bad = await pg.evaluate("""(act) => { const A = new Set(act), out = [];
+              document.querySelectorAll('.view.on table tbody tr, .view.on .rec-list > li, .view.on .tp-list > li').forEach(r => {
+                const b = r.querySelector('[data-mgr]'); if (b && !A.has(+b.dataset.mgr)) out.push(b.textContent); });
+              return out; }""", act)
+            if bad: errs.append(f'current members {v}: former members shown {sorted(set(bad))[:5]}')
+        await pg.evaluate("location.hash='quiz'"); await pg.wait_for_timeout(300)
+        if not await pg.evaluate("document.getElementById('cur-bar').hidden"): errs.append('current-members switch shown on the Arcade')
+        await pg.evaluate("location.hash='luck'"); await pg.wait_for_timeout(300)
+        await pg.click('#cur-only'); await pg.wait_for_timeout(300)
+        n = await pg.eval_on_selector_all('#lk-sel option', 'e => e.length')
+        if n != await pg.evaluate("__affl.D.career.length + 1"): errs.append(f'switch off: luck lists {n - 1} managers')
         # ---------- Arcade: play the three dailies perfectly, using the page's own generators as the answer key
         await pg.evaluate("localStorage.removeItem('affl-arcade')")
         await pg.evaluate("location.hash='quiz'"); await pg.wait_for_timeout(300)

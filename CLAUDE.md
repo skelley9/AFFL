@@ -4,7 +4,8 @@ The AFFL is a 12-team fantasy football league that started in 2010. This repo ho
 
 ## Layout
 - `docs/` is the site. It has no build step: plain HTML and JS, with d3 v7.9.0 loaded from cdnjs and Barlow fonts from Google Fonts.
-  - `index.html` holds the whole UI. The tabs are Overview, Top 25, All-Time, Managers, Compare, Rivalries, All-Play, Luck, Deep Dives, By Week, Awards, Records, Seasons, Team Names, Arcade (`#quiz`, one game per route `#quiz/<game>`), Superlatives (`#comps`), Game Finder and Steezepot. Routing uses the URL hash. An "All pages" menu groups the tabs with one-line descriptions, each tab gets an "On this page" bar built from its card headings, and the search box also finds section titles.
+  - `index.html` holds the whole UI. The tabs are Overview, Top 25, All-Time, Managers, Compare, Rivalries, All-Play, Luck, Trends (`#trends`), Deep Dives, By Week, Awards, Records, Seasons, Team Names, Arcade (`#quiz`, one game per route `#quiz/<game>`), Superlatives (`#comps`), Game Finder and Steezepot. Routing uses the URL hash. An "All pages" menu groups the tabs with one-line descriptions, each tab gets an "On this page" bar built from its card headings, and the search box also finds section titles.
+  - A "Current members only" switch (localStorage `affl-cur`) sits under each view's header, except the Arcade and Steezepot. `cf()` in `index.html` filters any list: a row or season keeps its subject, a game needs both managers current, a pair needs both. League averages, ranks and record-holders still count everyone, and prose insights stay all-time. Any new table, chart or list must go through `cf()` (or `vis()` for id lists); `test/interact.py` checks every row's subject with the switch on.
   - `engine.js` does every stat. `AFFL.build(raw)` and `AFFL.buildSteeze(raw)` work in the browser and in node.
   - `games.js` (`AFFLGames.make(D)`) builds every Arcade puzzle from a seed (the local date for the daily games), so the browser and the audit generate the same puzzles.
   - `data.json` is the league data in compact form.
@@ -75,3 +76,10 @@ The audit must end with `0 failures` and `All Time Totals sheet differences: 0`.
 
 ## Superlatives and NFL comps (`#comps`, engine `superlatives`)
 - 22 data-driven categories, each held by the #1 manager in its pool (ties all hold it). The audit re-derives every holder and requires every manager to hold at least one. Results after the 2026 playoffs may move a holder: check the blurbs and comps in `index.html` (SUP_TXT, COMPS) still read true.
+
+## Trends (`#trends`, engine `winLine`, `streaky`, `consistency`, `trends`)
+- Win Line: a score above the line is a hit, below a miss, exactly on it half (1e-9 tolerance). Three lines: week median (`wk`, the default and the best predictor), season median (`med`) and season regular-season average (`avg`); playoff games always use the season median for `wk`. Two pools: regular season (`reg`) and with playoffs (`all`); consolation is excluded. Scaling to the all-time average gives the same hits as the season average, so it is not a separate line.
+- Line wins = hits + half of on-the-line scores. Line luck = actual wins (ties half) minus line wins. Robbed = hit and lost; stole = missed and won. Line streaks run over regular-season games in order across seasons; a score on the line breaks both kinds.
+- Streaky: Wald-Wolfowitz runs test on each manager's regular-season W/L sequence across seasons, ties dropped; z = (runs - E) / sd, negative is streaky. Momentum (after a W / after an L) only pairs back-to-back weeks in the same season.
+- Consistency: weekly swing is the Deep Dives volatility sd of (score minus that week's league average), with 10th and 90th percentiles; season swing is the sd of season all-play % (3+ seasons) and of finish (3+ completed seasons).
+- Trend cards (seed titles, fates of the #1 seed / points leader / best all-play, 3-week starts, playoff repeat rate, champion and last-place next year, experience, rookies, playoff scoring, momentum, scoring, week of season, close games, parity, who's trending) are all re-derived in `audit/check.py`.

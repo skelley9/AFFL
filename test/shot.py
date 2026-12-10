@@ -19,7 +19,7 @@ async def main():
                     await route.fulfill(path=f'{SITE}/{f}')
                 else: await route.abort()
             await pg.route('**/*', handle)
-            views = ['top','compare','weeks','awards','names','quiz','quiz/timeline','quiz/deep','quiz/grid','comps','steeze','overview','managers','rivalries','allplay','luck','dives','records','seasons','games','standings'] if name=='desk' else ['top','steeze','compare','quiz','quiz/timeline','quiz/grid','comps','awards']
+            views = ['top','compare','weeks','awards','names','quiz','quiz/timeline','quiz/deep','quiz/grid','comps','steeze','overview','managers','rivalries','allplay','luck','trends','dives','records','seasons','games','standings'] if name=='desk' else ['top','trends','steeze','compare','quiz','quiz/timeline','quiz/grid','comps','awards']
             for v in views:
                 await pg.goto(f'http://site/index.html#{v}')
                 await pg.wait_for_timeout(500)

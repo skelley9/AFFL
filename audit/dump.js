@@ -68,4 +68,27 @@ out.sup = D.superlatives.map(x => [x.k, x.holders.map(N), x.pool.length ? x.pool
   out.arc.grids = []; for (let i = 0; i < 300; i++) { const g = G.grid('seed' + i); out.arc.grids.push(g ? [g.rows.map(x => x.k), g.cols.map(x => x.k), g.cells.map(c => c.map(N))] : null); }
   out.arc.crit = Object.fromEntries(Object.entries(G.critSet).map(([k, v]) => [k, [...v].map(N).sort()]));
 }
+
+// ---- Win line, streaky, consistency, trends
+{
+  const r6 = x => x == null ? null : +x.toFixed(6);
+  const LS = x => [x.G, x.hit, x.on, x.miss, x.W, x.L, x.T, x.hW, x.hL, x.hT, x.mW, x.mL, x.mT];
+  out.wl = { line: Object.fromEntries(D.years.map(y => [y, [r6(D.winLine.seasonLine[y].med), r6(D.winLine.seasonLine[y].avg)]])), league: {}, byO: {}, bySeason: {}, streaks: {} };
+  D.winLine.defs.forEach(d => { out.wl.league[d] = {}; out.wl.byO[d] = {}; out.wl.bySeason[d] = {};
+    ['reg', 'all'].forEach(p => { out.wl.league[d][p] = LS(D.winLine.league[d][p]); out.wl.byO[d][p] = D.winLine.byO[d][p].map(x => [N(x.o), ...LS(x), r6(x.luck)]); out.wl.bySeason[d][p] = D.winLine.bySeason[d][p].map(x => [x.y, N(x.o), ...LS(x)]); });
+    out.wl.streaks[d] = D.winLine.streaks[d].map(x => [N(x.o), x.hit ? [x.hit.len, x.hit.start.y, x.hit.start.wk] : null, x.miss ? [x.miss.len, x.miss.start.y, x.miss.start.wk] : null, x.cur ? [x.cur.h, x.cur.len] : null]); });
+  out.streaky = D.streaky.map(x => [N(x.o), x.G, x.nW, x.nL, x.runs, r6(x.E), r6(x.z), [x.afterW.W, x.afterW.L, x.afterW.T], [x.afterL.W, x.afterL.L, x.afterL.T], x.maxW, x.maxL, x.cur ? [x.cur.res, x.cur.len] : null]);
+  out.momentum = [[D.trends.momentum.W.W, D.trends.momentum.W.L, D.trends.momentum.W.T], [D.trends.momentum.L.W, D.trends.momentum.L.L, D.trends.momentum.L.T]];
+  out.cons = D.consistency.map(x => [N(x.o), r6(x.wkSd), r6(x.p10), r6(x.p90), r6(x.apSd), r6(x.finSd), r6(x.ppSd), x.good, r6(x.apMin), r6(x.apMax)]);
+  const T = D.trends, F = f => [f.n, f.po, f.semis, f.finals, f.titles];
+  out.trends = { ppg: T.ppg.map(x => [x.y, r6(x.v)]), parity: T.parity.map(x => [x.y, r6(x.sd)]), margin: T.margin.map(x => [x.y, x.n, r6(x.avg), r6(x.close), r6(x.blow)]),
+    seedTitles: T.seedTitles.map(x => [x.seed, x.n]), top1: F(T.top1), pfLead: F(T.pfLead), apTop: F(T.apTop), starts: T.starts.map(x => [x.k, x.n, x.po, x.titles]),
+    again: [T.again.made, T.again.madeAgain, T.again.missed, T.again.missThenMade],
+    champNext: [T.champNext.n, T.champNext.po, T.champNext.repeat.map(s => [s.y, N(s.o)]), r6(T.champNext.avgFin), T.champNext.nDone, T.champNext.missed.map(s => [s.y, N(s.o)])],
+    lastNext: [T.lastNext.n, T.lastNext.po, r6(T.lastNext.avgFin), T.lastNext.nDone, T.lastNext.best ? [T.lastNext.best.y, N(T.lastNext.best.o), T.lastNext.best.fin] : null, T.lastNext.again.map(s => [s.y, N(s.o)])],
+    exp: T.exp.map(x => [x.a, x.b, x.n, r6(x.ap), r6(x.pct), r6(x.poRate), x.titles]),
+    rookies: [T.rookies.n, r6(T.rookies.ap), T.rookies.po, T.rookies.known, T.rookies.titles.map(s => [s.y, N(s.o)])],
+    poDrop: [T.poDrop.n, r6(T.poDrop.ratio), T.poDrop.below, r6(T.poDrop.vsLeague), r6(T.poDrop.champRatio)],
+    byWeek: T.byWeek.map(x => [x.wk, x.n, r6(x.rel)]), poRate: [T.poRate.n, T.poRate.made], form: T.form.map(x => [N(x.o), r6(x.recent), r6(x.before), r6(x.d), x.years]) };
+}
 console.log(JSON.stringify(out));

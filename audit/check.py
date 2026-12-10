@@ -820,6 +820,143 @@ for g_ in A_['grids']:
     eq('grid six criteria', len(set(rk + ck)), 6)
     want = [sorted(o for o in owners if CR[a](o) and CR[b](o)) for a in rk for b in ck]
     eq(f'grid cells {rk} {ck}', [sorted(c) for c in cells], want); eq('grid solvable', can_match(want), True); eq('grid no empty cell', min(len(c) for c in want) > 0, True)
+
+# ---------------- Win line: the score that should win (week median, season median, season average) ----------------
+def lpct(w, l, t): return (w + t / 2) / (w + l + t) if w + l + t else None
+yreg = {y: sorted(r['pf'] for r in reg if r['y'] == y) for y in years}
+sline = {y: (statistics.median(yreg[y]), sum(yreg[y]) / len(yreg[y])) for y in years}
+for y in years: eq(f'win line {y}', J['wl']['line'][str(y)], list(sline[y]), 1e-6)
+wkmed = {k: statistics.median([r['pf'] for r in lst]) for k, lst in week.items()}
+def line_of(r, d):
+    if d == 'avg': return sline[r['y']][1]
+    if d == 'med' or r['t'] != 'reg': return sline[r['y']][0]
+    return wkmed[(r['y'], r['w'])]
+def hit_of(r, d):
+    L = line_of(r, d)
+    return 1 if r['pf'] > L + 1e-9 else 0 if r['pf'] < L - 1e-9 else 0.5
+def lstats(lst, d):
+    out = [len(lst), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    for r in lst:
+        h = hit_of(r, d); ri = 'WLT'.index(r['res'])
+        out[4 + ri] += 1
+        if h == 1: out[1] += 1; out[7 + ri] += 1
+        elif h == 0: out[3] += 1; out[10 + ri] += 1
+        else: out[2] += 1
+    return out
+pools = {'reg': reg, 'all': [r for r in rows if r['t'] in ('reg', 'po')]}
+for d in ('wk', 'med', 'avg'):
+    for p, pl in pools.items():
+        eq(f'win line league {d} {p}', J['wl']['league'][d][p], lstats(pl, d))
+        for x in J['wl']['byO'][d][p]:
+            mine = lstats([r for r in pl if r['o'] == x[0]], d)
+            eq(f'win line {d} {p} {x[0]}', x[1:14], mine)
+            eq(f'win line luck {d} {p} {x[0]}', x[14], mine[4] + mine[6] / 2 - (mine[1] + mine[2] / 2), 1e-6)
+        for x in J['wl']['bySeason'][d][p]:
+            eq(f'win line season {d} {p} {x[0]} {x[1]}', x[2:], lstats([r for r in pl if r['o'] == x[1] and r['y'] == x[0]], d))
+    # line streaks: regular season, in order, a score on the line ends both kinds
+    for x in J['wl']['streaks'][d]:
+        lst = sorted([r for r in reg if r['o'] == x[0]], key=lambda r: (r['y'], r['w']))
+        best = {1: None, 0: None}; cur = None
+        for r in lst:
+            h = hit_of(r, d)
+            if h == 0.5: cur = None; continue
+            if cur and cur[0] == h: cur[1] += 1
+            else: cur = [h, 1, r['y'], r['w']]
+            if best[h] is None or cur[1] > best[h][0]: best[h] = [cur[1], cur[2], cur[3]]
+        eq(f'line streaks {d} {x[0]}', [x[1], x[2], x[3]], [best[1], best[0], [cur[0], cur[1]] if cur else None])
+# sanity: a score over the week median wins far more often than one under it
+L = J['wl']['league']['wk']['reg']; eq('over the line wins more', lpct(L[7], L[8], L[9]) > 0.7 > 0.3 > lpct(L[10], L[11], L[12]), True)
+
+# ---------------- streaky: runs test and momentum ----------------
+mom = [[0, 0, 0], [0, 0, 0]]
+for x in J['streaky']:
+    o = x[0]; lst = sorted([r for r in reg if r['o'] == o], key=lambda r: (r['y'], r['w']))
+    seq = [r['res'] for r in lst if r['res'] != 'T']; n = len(seq); nW = seq.count('W'); nL = n - nW
+    runs = sum(1 for i, v in enumerate(seq) if i == 0 or v != seq[i - 1])
+    E = 1 + 2 * nW * nL / n; V = 2 * nW * nL * (2 * nW * nL - n) / (n * n * (n - 1))
+    z = (runs - E) / math.sqrt(V) if V > 0 else None
+    aW = [0, 0, 0]; aL = [0, 0, 0]
+    for i, r in enumerate(lst):
+        if i == 0: continue
+        p = lst[i - 1]
+        if p['y'] != r['y'] or p['res'] == 'T': continue
+        (aW if p['res'] == 'W' else aL)['WLT'.index(r['res'])] += 1
+        mom[0 if p['res'] == 'W' else 1]['WLT'.index(r['res'])] += 1
+    mx = {'W': 0, 'L': 0}; cur = None
+    for r in lst:
+        if r['res'] == 'T': cur = None; continue
+        cur = [r['res'], cur[1] + 1] if cur and cur[0] == r['res'] else [r['res'], 1]
+        mx[r['res']] = max(mx[r['res']], cur[1])
+    now = ['T', 1] if lst[-1]['res'] == 'T' else cur
+    eq(f'streaky {o}', x[1:12], [n, nW, nL, runs, E, z, aW, aL, mx['W'], mx['L'], now], 1e-5)
+eq('momentum', J['momentum'], mom)
+
+# ---------------- consistency ----------------
+for x in J['cons']:
+    o = x[0]; v = []
+    for (y, w), lst in week.items():
+        avg = sum(r['pf'] for r in lst) / len(lst); v += [r['pf'] - avg for r in lst if r['o'] == o]
+    sv = sorted(v); ss = sorted([s for s in seasons if s['o'] == o], key=lambda s: s['y'])
+    app = [(ap[(s['y'], o)][0] + ap[(s['y'], o)][2] / 2) / sum(ap[(s['y'], o)][:3]) for s in ss]
+    fins = [s['fin'] for s in ss if s['fin'] is not None]
+    ppp = [s['PF'] / (s['W'] + s['L'] + s['T']) - lppg[s['y']] for s in ss]
+    eq(f'consistency {o}', x[1:], [statistics.stdev(v), sv[int(len(v) * .1)], sv[int(len(v) * .9)], statistics.stdev(app) if len(ss) >= 3 else None,
+        statistics.stdev(fins) if len(fins) >= 3 else None, statistics.stdev(ppp) if len(ss) >= 3 else None, sum(1 for a in app if a >= .5 - 1e-12), min(app), max(app)], 1e-5)
+
+# ---------------- trends ----------------
+TR = J['trends']
+eq('trend ppg', TR['ppg'], [[y, lppg[y]] for y in years], 1e-6)
+spct = lambda s: (s['W'] + s['T'] / 2) / (s['W'] + s['L'] + s['T'])
+eq('trend parity', TR['parity'], [[y, statistics.stdev([spct(s) for s in seasons if s['y'] == y])] for y in years], 1e-6)
+for y in years:
+    gs = [g for g in games if g['y'] == y and g['t'] != 'cons']; mg = [round(g['ws'] - g['ls'], 1) for g in gs]
+    eq(f'trend margin {y}', [x for x in TR['margin'] if x[0] == y][0][1:], [len(gs), sum(mg) / len(gs), sum(1 for m in mg if m < 5) / len(gs), sum(1 for m in mg if m >= 40) / len(gs)], 1e-6)
+champs_ = [s for s in done if s['fin'] == 1]
+eq('trend seed titles', TR['seedTitles'], [[k, v] for k, v in sorted(collections.Counter(s['seed'] for s in champs_).items())])
+def played_round(s, k): return any(r['y'] == s['y'] and r['o'] == s['o'] and r['t'] == 'po' and r['w'] >= k for r in rows)
+def fate_(ss): return [len(ss), sum(made(s) for s in ss), sum(played_round(s, 3) for s in ss), sum(played_round(s, 4) for s in ss), sum(s['fin'] == 1 for s in ss)]
+appct = lambda s: (ap[(s['y'], s['o'])][0] + ap[(s['y'], s['o'])][2] / 2) / sum(ap[(s['y'], s['o'])][:3])
+eq('trend #1 seeds', TR['top1'], fate_([s for s in done if s['seed'] == 1]))
+eq('trend points leaders', TR['pfLead'], fate_([s for s in done if s['PF'] == max(x['PF'] for x in seasons if x['y'] == s['y'])]))
+eq('trend all-play leaders', TR['apTop'], fate_([s for s in done if appct(s) >= max(appct(x) for x in seasons if x['y'] == s['y']) - 1e-12]))
+known_ = [s for s in seasons if s['fin'] is not None or s.get('clinch') is not None]
+def start3(s):
+    rs = [r for r in reg if r['y'] == s['y'] and r['o'] == s['o'] and r['w'] <= 3]
+    return (sum(r['res'] == 'W' for r in rs), sum(r['res'] == 'L' for r in rs)) if len(rs) == 3 else None
+for k, n, p, t in TR['starts']:
+    w, l = map(int, k.split('-')); lst = [s for s in known_ if start3(s) == (w, l)]
+    eq(f'trend start {k}', [n, p, t], [len(lst), sum(made(s) for s in lst), sum(s['fin'] == 1 for s in lst)])
+def nx(s):
+    x = S.get((s['y'] + 1, s['o']))
+    return x if x and (x['fin'] is not None or x.get('clinch') is not None) else None
+mb = [s for s in known_ if made(s) and nx(s)]; xb = [s for s in known_ if not made(s) and nx(s)]
+eq('trend playoffs again', TR['again'], [len(mb), sum(made(nx(s)) for s in mb), len(xb), sum(made(nx(s)) for s in xb)])
+cn = [s for s in done if s['fin'] == 1 and nx(s)]; cd = [nx(s) for s in cn if nx(s)['fin'] is not None]
+eq('trend champ next', TR['champNext'], [len(cn), sum(made(nx(s)) for s in cn), [[nx(s)['y'], s['o']] for s in cn if nx(s)['fin'] == 1],
+   sum(x['fin'] for x in cd) / len(cd) if cd else None, len(cd), [[nx(s)['y'], s['o']] for s in cn if not made(nx(s))]], 1e-6)
+ln = [s for s in done if s['fin'] == s['n'] and nx(s)]; ld = sorted([nx(s) for s in ln if nx(s)['fin'] is not None], key=lambda x: (x['fin'], x['y']))
+eq('trend last next', TR['lastNext'], [len(ln), sum(made(nx(s)) for s in ln), sum(x['fin'] for x in ld) / len(ld) if ld else None, len(ld),
+   [ld[0]['y'], ld[0]['o'], ld[0]['fin']] if ld else None, [[nx(s)['y'], s['o']] for s in ln if nx(s)['fin'] is not None and nx(s)['fin'] == nx(s)['n']]], 1e-6)
+cnum = {}
+for o in owners:
+    for i, s in enumerate(sorted([s for s in seasons if s['o'] == o], key=lambda s: s['y'])): cnum[(s['y'], o)] = i + 1
+for a, b, n, apm, pm, por, t in TR['exp']:
+    ss = [s for s in seasons if a <= cnum[(s['y'], s['o'])] <= b]; kn = [s for s in ss if s in known_]
+    eq(f'trend experience {a}-{b}', [n, apm, pm, por, t], [len(ss), statistics.mean(appct(s) for s in ss), statistics.mean(spct(s) for s in ss), sum(made(s) for s in kn) / len(kn), sum(s['fin'] == 1 for s in ss)], 1e-6)
+rk = [s for s in seasons if cnum[(s['y'], s['o'])] == 1 and s['y'] > years[0]]
+eq('trend rookies', TR['rookies'], [len(rk), statistics.mean(appct(s) for s in rk), sum(made(s) for s in rk), sum(1 for s in rk if s in known_), [[s['y'], s['o']] for s in rk if s['fin'] == 1]], 1e-6)
+por_ = [r for r in rows if r['t'] == 'po']; own = lambda r: S[(r['y'], r['o'])]['PF'] / (S[(r['y'], r['o'])]['W'] + S[(r['y'], r['o'])]['L'] + S[(r['y'], r['o'])]['T'])
+eq('trend playoff scoring', TR['poDrop'], [len(por_), statistics.mean(r['pf'] / own(r) for r in por_), sum(1 for r in por_ if r['pf'] < own(r)), statistics.mean(r['pf'] / lppg[r['y']] for r in por_),
+   statistics.mean(r['pf'] / own(r) for r in por_ if S[(r['y'], r['o'])]['fin'] == 1)], 1e-6)
+eq('trend by week', TR['byWeek'], [[w, len(lst), statistics.mean(r['pf'] / lppg[r['y']] for r in lst)] for w in sorted({r['w'] for r in reg}) for lst in [[r for r in reg if r['w'] == w]]], 1e-6)
+fm = []
+for o in owners:
+    ss = sorted([s for s in seasons if s['o'] == o], key=lambda s: s['y'])
+    if o in active and len(ss) >= 6:
+        rec_, bef = statistics.mean(appct(s) for s in ss[-3:]), statistics.mean(appct(s) for s in ss[:-3]); fm.append([o, rec_, bef, rec_ - bef, [s['y'] for s in ss[-3:]]])
+eq('trend playoff rate', TR['poRate'], [len(known_), sum(made(s) for s in known_)])
+eq('trend form', sorted(TR['form']), sorted(fm), 1e-6)
+eq('trend form order', [x[3] for x in TR['form']], sorted([x[3] for x in fm], reverse=True), 1e-6)
 print(f'{checks} checks, {len(fails)} failures')
 for f in fails[:40]: print('FAIL', f)
 live = sorted({s['y'] for s in seasons if s['fin'] is None})
